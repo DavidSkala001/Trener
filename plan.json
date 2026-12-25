@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-25T08:00:00Z",
+  "generatedAt": "2026-12-25T17:37:39.625Z",
   "currentPhase": "Báze",
   "ftp": 280,
   "readiness": {
-    "score": 90,
+    "score": 88,
     "status": "OPTIMAL",
-    "coachNote": "HRV je stabilní v optimálním rozmezí (87-96 ms), poslední noční hodnoty i dlouhodobý průměr ukazují na dobrou regeneraci. Plníme 100% plánu."
+    "coachNote": "Na základě posledních dat z Garminu (HRV status je BALANCED s týdenním průměrem 89 ms a poslední noční průměr 22.12. byl 87 ms) jsi plně připraven. Poslední indoor jízda z 19.12. (141 min, průměr 127 W) ukazuje dobrou aerobní base, pokračujeme v plánu."
   },
   "ftpHistory": [
     {
@@ -18,7 +18,7 @@
       "date": "2026-12-25",
       "dayName": "Čtvrtek",
       "sport": "Cycling",
-      "title": "Základní vytrvalost Z2",
+      "title": "Z2 Vytrvalost",
       "totalMinutes": 90,
       "environment": "Indoor (Rouvy)",
       "intervals": [
@@ -30,17 +30,17 @@
           "zone": "Z1"
         },
         {
-          "name": "Hlavní blok Z2",
+          "name": "Hlavní vytrvalostní blok",
           "durationMin": 60,
-          "watts": 190,
-          "targetHR": "125-140 bpm",
+          "watts": 196,
+          "targetHR": "125-135 bpm",
           "zone": "Z2"
         },
         {
           "name": "Vyjetí",
           "durationMin": 15,
           "watts": 130,
-          "targetHR": "under 115 bpm",
+          "targetHR": "100-110 bpm",
           "zone": "Z1"
         }
       ],
@@ -50,7 +50,7 @@
       "date": "2026-12-26",
       "dayName": "Pátek",
       "sport": "Strength",
-      "title": "Maximální síla nohou",
+      "title": "Maximální síla - dolní končetiny",
       "totalMinutes": 60,
       "environment": "Gym",
       "intervals": [],
@@ -68,7 +68,7 @@
           "reps": "6"
         },
         {
-          "bodyPart": "Střed těla",
+          "bodyPart": "Core",
           "exercise": "Plank",
           "sets": 3,
           "reps": "60 sec"
@@ -79,14 +79,14 @@
       "date": "2026-12-27",
       "dayName": "Sobota",
       "sport": "Cycling",
-      "title": "Delší venkovní vytrvalost",
+      "title": "Dlouhá víkendová vytrvalost",
       "totalMinutes": 180,
       "environment": "Outdoor",
       "intervals": [
         {
-          "name": "Souvislá vytrvalostní jízda",
+          "name": "Konstantní Z2 jízda",
           "durationMin": 180,
-          "watts": 175,
+          "watts": 185,
           "targetHR": "125-135 bpm",
           "zone": "Z2"
         }
@@ -97,12 +97,12 @@
       "date": "2026-12-28",
       "dayName": "Neděle",
       "sport": "Running",
-      "title": "Regenerační / vytrvalostní běh",
+      "title": "Regenerační trailový klus",
       "totalMinutes": 45,
       "environment": "Outdoor",
       "intervals": [
         {
-          "name": "Klidný trailový běh",
+          "name": "Volný běh v terénu",
           "durationMin": 45,
           "watts": null,
           "targetHR": "120-130 bpm",
@@ -115,7 +115,7 @@
       "date": "2026-12-29",
       "dayName": "Pondělí",
       "sport": "Rest",
-      "title": "Úplné volno",
+      "title": "Úplné volno / Regenerace",
       "totalMinutes": 0,
       "environment": "None",
       "intervals": [],
@@ -125,7 +125,7 @@
       "date": "2026-12-30",
       "dayName": "Úterý",
       "sport": "Cycling",
-      "title": "Z2 s kadenčními prvky",
+      "title": "Sweet Spot Intervaly",
       "totalMinutes": 75,
       "environment": "Indoor (Rouvy)",
       "intervals": [
@@ -137,17 +137,31 @@
           "zone": "Z1"
         },
         {
-          "name": "Z2 s 3x 1 min vysoká kadence (>100 rpm)",
-          "durationMin": 45,
-          "watts": 185,
-          "targetHR": "125-135 bpm",
-          "zone": "Z2"
+          "name": "Sweet Spot blok 1",
+          "durationMin": 15,
+          "watts": 246,
+          "targetHR": "150-160 bpm",
+          "zone": "Z4"
+        },
+        {
+          "name": "Přestávka",
+          "durationMin": 5,
+          "watts": 140,
+          "targetHR": "120-130 bpm",
+          "zone": "Z1"
+        },
+        {
+          "name": "Sweet Spot blok 2",
+          "durationMin": 15,
+          "watts": 246,
+          "targetHR": "150-160 bpm",
+          "zone": "Z4"
         },
         {
           "name": "Vyjetí",
-          "durationMin": 15,
+          "durationMin": 25,
           "watts": 130,
-          "targetHR": "under 115 bpm",
+          "targetHR": "110-120 bpm",
           "zone": "Z1"
         }
       ],
@@ -157,15 +171,15 @@
       "date": "2026-12-31",
       "dayName": "Středa",
       "sport": "Cycling",
-      "title": "Lehké vytočení před Silvestrem",
-      "totalMinutes": 50,
+      "title": "Regenerační rozjetí",
+      "totalMinutes": 45,
       "environment": "Indoor (Rouvy)",
       "intervals": [
         {
-          "name": "Regenerační spin",
-          "durationMin": 50,
-          "watts": 150,
-          "targetHR": "115-125 bpm",
+          "name": "Lehké točení",
+          "durationMin": 45,
+          "watts": 135,
+          "targetHR": "< 115 bpm",
           "zone": "Z1"
         }
       ],
