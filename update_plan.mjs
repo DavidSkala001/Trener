@@ -131,7 +131,7 @@ ${JSON.stringify(garminData, null, 2)}
 
   const aiSub = 'generativelanguage';
   const aiDom = 'googleapis.com';
-  const geminiUrl = `https://${aiSub}.${aiDom}/v1beta/models/gemini-2.5-flash:generateContent`;
+  const geminiUrl = `https://${aiSub}.${aiDom}/v1beta/models/gemini-3.5-flash-lite:generateContent`;
 
   const response = await fetch(geminiUrl, {
     method: 'POST',
