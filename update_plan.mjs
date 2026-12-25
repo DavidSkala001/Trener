@@ -16,8 +16,8 @@ const USER_GOAL = {
 async function getGarminToken() {
   if (!GARMIN_API_KEY) throw new Error("Chybí GARMIN_API_KEY v GitHub Secrets.");
 
-  const tokenUrl = 'https://garmin.com';
-  const res = await fetch(tokenUrl, {
+  const tokenEndpoint = 'https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token';
+  const res = await fetch(tokenEndpoint, {
     method: 'POST',
     headers: { 'Authorization': `ApiKey ${GARMIN_API_KEY}` }
   });
@@ -35,18 +35,18 @@ async function getGarminToken() {
   }
 }
 
-// Pomocná funkce pro čtení z oficiálního Garmin API (bere posledních 7 dní)
-async function fetchGarminWellness(endpoint, token, daysBack = 7) {
+// Pomocná funkce pro čtení z oficiálního Garmin Personal API (bere posledních N dní)
+async function fetchGarminWellness(endpointPath, token, daysBack = 7) {
   const endSec = Math.floor(Date.now() / 1000);
   const startSec = endSec - (daysBack * 86400);
-  const url = `https://garmin.com{endpoint}?uploadStartTimeInSeconds=${startSec}&uploadEndTimeInSeconds=${endSec}`;
+  const fullUrl = `https://garmin.com{endpointPath}?uploadStartTimeInSeconds=${startSec}&uploadEndTimeInSeconds=${endSec}`;
 
-  const res = await fetch(url, {
+  const res = await fetch(fullUrl, {
     headers: { 'Authorization': `Bearer ${token}` }
   });
 
   if (!res.ok) {
-    console.log(`Info: Endpoint ${endpoint} vrátil stav ${res.status}`);
+    console.log(`Info: Endpoint ${endpointPath} vrátil stav ${res.status}`);
     return null;
   }
   return await res.json();
@@ -79,12 +79,11 @@ async function fetchGarminData() {
     })) : []
   };
 
-  // Vypíše do logu v GitHub Actions, co přesně z Garminu přišlo (pro kontrolu!)
   console.log("Stažená reálná data z Garminu:", JSON.stringify(rawData, null, 2));
   return rawData;
 }
 
-// 3. GENEROVÁNÍ PLÁNU POMOCÍ GEMINI AI
+// 3. GENEROVÁNÍ PLÁNU POMOCÍ GEMINI 3.5 FLASH
 async function generatePlanWithGemini(garminData) {
   if (!GEMINI_API_KEY) throw new Error("Chybí GEMINI_API_KEY v GitHub Secrets.");
 
@@ -109,7 +108,7 @@ ZNALOSTNÍ DATABÁZE A KAUZALITA METRIK:
    - V pracovní dny preferuj strukturovaný trenažér (Rouvy), o víkendu delší venkovní jízdu.
    - U cyklistiky uveď přesné minuty a watty (vypočtené z FTP: ${USER_GOAL.currentFtp} W).
    - U síly uveď partie, konkrétní cviky, počet sérií a opakování.
-   - U běhu uveď délku a zónu tepové frekvence (TF).
+   - U běhu uveď délku a zónu tepové frefrekvence (TF).
 
 POŽADOVANÝ VÝSTUPNÍ FORMÁT (vrať POUZE čistý validní JSON bez markdown značek):
 {
@@ -139,8 +138,8 @@ POŽADOVANÝ VÝSTUPNÍ FORMÁT (vrať POUZE čistý validní JSON bez markdown 
 
   const userDataPrompt = `Reálná data sportovce stažená z Garmin Connect:\n${JSON.stringify(garminData, null, 2)}`;
 
-  const geminiUrl = 'https://googleapis.com';
-  const response = await fetch(geminiUrl, {
+  const geminiEndpoint = 'https://googleapis.com';
+  const response = await fetch(geminiEndpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -165,7 +164,7 @@ async function main() {
   console.log("Stahuji reálná data z Garmin Connect Personal API...");
   const garminData = await fetchGarminData();
 
-  console.log("Generuji tréninkový plán pomocí Gemini AI...");
+  console.log("Generuji tréninkový plán pomocí Gemini 3.5 Flash...");
   const newPlan = await generatePlanWithGemini(garminData);
 
   if (fs.existsSync('plan.json')) {
