@@ -1,0 +1,38 @@
+name: Ranni Treningovy Agent
+
+on:
+  schedule:
+    # Spouští se každé ráno v 5:30 UTC (v zimě 6:30, v létě 7:30 českého času)
+    - cron: '30 5 * * *'
+  # Umožňuje kdykoliv spustit agenta ručně jedním tlačítkem v rozhraní GitHubu
+  workflow_dispatch:
+
+permissions:
+  contents: write # Povolí agentovi zapsat aktualizovaný plan.json zpět do repozitáře
+
+jobs:
+  generate-plan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stažení repozitáře
+        uses: actions/checkout@v4
+
+      - name: Nastavení Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Spuštění tréninkového agenta
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          INTERVALS_API_KEY: ${{ secrets.INTERVALS_API_KEY }}
+          INTERVALS_ATHLETE_ID: ${{ secrets.INTERVALS_ATHLETE_ID }}
+          GARMIN_API_KEY: ${{ secrets.GARMIN_API_KEY }}
+        run: node update_plan.mjs
+
+      - name: Uložení nového plánu (plan.json)
+        run: |
+          git config --local user.email "agent@training-app.local"
+          git config --local user.name "AI Coach Agent"
+          git add plan.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Aktualizace tréninkového plánu" && git push)
