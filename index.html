@@ -1,17 +1,15 @@
 <!doctype html>
 <!-- Tempo — samostatný single-file index.html (iOS PWA, bez nutnosti buildu).
-     Při načtení stáhne ./plan.json?t=${Date.now()} a nahradí veškerá testovací data.
-     Obsahuje: currentPhase, readiness.score + coachNote, jediný graf (ftpHistory),
-     interaktivní 7denní přehled (intervals s watty/targetHR, exercises s sets×reps),
-     přeskupování dnů (drag & drop + výběr dne) a ranní únavu (1–10) s lokální úpravou dneška. -->
+     Při načtení stáhne ./plan.json?t=${Date.now()} a nahradí veškerá výchozí data.
+     Záložky: Dashboard (jediný graf ftpHistory) · Historie & Kalendář (garminHistory.activities) · Analytika & Cíl (hrv, latestSleep, latestDaily, nastavení cíle & FTP). -->
 <html lang="cs">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Tempo — Tréninkový plán</title>
-  <meta name="description" content="Adaptivní tréninkový přehled s načítáním plan.json, vývojem FTP, týdenním plánem a lokální úpravou podle ranní únavy." />
+  <meta name="description" content="Adaptivní tréninkový přehled s načítáním plan.json, vývojem FTP, historií Garmin aktivit, analýzou HRV/spánku a lokální úpravou podle ranní únavy." />
   <meta property="og:title" content="Tempo — Tréninkový plán" />
-  <meta property="og:description" content="Aktuální fáze, připravenost, vývoj FTP a 7denní tréninkový plán optimalizovaný pro iPhone a iPad." />
+  <meta property="og:description" content="Aktuální fáze, připravenost, vývoj FTP, historie aktivit a analýza regenerace optimalizované pro iPhone a iPad." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0F17" media="(prefers-color-scheme: dark)" />
@@ -40,6 +38,9 @@
       --danger-soft: rgba(220, 38, 38, 0.11);
       --grid: rgba(100, 116, 139, 0.22);
       --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+      --cyk: #0B5CFF;
+      --str: #4F46E5;
+      --run: #C2410C;
     }
 
     @media (prefers-color-scheme: dark) {
@@ -60,6 +61,9 @@
         --danger-soft: rgba(248, 113, 113, 0.15);
         --grid: rgba(148, 163, 184, 0.18);
         --shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+        --cyk: #60A5FA;
+        --str: #A5B4FC;
+        --run: #FB923C;
       }
     }
 
@@ -80,6 +84,9 @@
       --danger-soft: rgba(248, 113, 113, 0.15);
       --grid: rgba(148, 163, 184, 0.18);
       --shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --cyk: #60A5FA;
+      --str: #A5B4FC;
+      --run: #FB923C;
     }
 
     * { box-sizing: border-box; }
@@ -90,7 +97,7 @@
       color: var(--text);
       -webkit-font-smoothing: antialiased;
       min-height: 100svh;
-      padding-bottom: max(32px, env(safe-area-inset-bottom));
+      padding-bottom: max(36px, env(safe-area-inset-bottom));
     }
 
     .mono {
@@ -101,8 +108,8 @@
     header {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
@@ -112,11 +119,15 @@
     .header-inner {
       max-width: 1080px;
       margin: 0 auto;
-      padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+      padding: 12px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+    }
+
+    .header-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      padding-bottom: 10px;
     }
 
     .brand {
@@ -161,9 +172,9 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      min-height: 40px;
-      padding: 0 14px;
-      border-radius: 12px;
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: 11px;
       font-size: 13px;
       font-weight: 600;
       border: 1px solid var(--border);
@@ -178,9 +189,39 @@
       color: #FFFFFF;
     }
     .btn-primary:hover { filter: brightness(0.94); background: var(--accent); }
-    .btn-ghost-icon {
-      width: 40px;
-      padding: 0;
+    .btn-ghost-icon { width: 38px; padding: 0; }
+
+    /* Clean Tab Navigation */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      position: relative;
+      min-height: 40px;
+      padding: 0 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 0.14s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--text); }
+    .tab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 0;
+      height: 2.5px;
+      border-radius: 2px 2px 0 0;
+      background: var(--accent);
     }
 
     main {
@@ -226,6 +267,33 @@
       }
     }
 
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 760px) {
+      .two-col { grid-template-columns: 1fr 1fr; }
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .stats-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .stat-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .stat-val { font-size: 22px; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
+    .stat-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
     .eyebrow {
       font-size: 12px;
       font-weight: 600;
@@ -260,444 +328,223 @@
     .chip-danger { background: var(--danger-soft); color: var(--danger); }
     .chip-neutral { background: var(--surface-alt); color: var(--muted); }
 
-    .readiness-body {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-    }
-    .ring-wrap {
-      position: relative;
-      width: 92px;
-      height: 92px;
-      flex-shrink: 0;
-    }
-    .ring-wrap svg {
-      width: 92px;
-      height: 92px;
-      transform: rotate(-90deg);
-    }
+    .readiness-body { display: flex; align-items: center; gap: 18px; }
+    .ring-wrap { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
+    .ring-wrap svg { width: 92px; height: 92px; transform: rotate(-90deg); }
     .ring-val {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; line-height: 1;
     }
-    .ring-num {
-      font-size: 26px;
-      font-weight: 700;
-    }
-    .ring-sub {
-      font-size: 10px;
-      color: var(--muted);
-      margin-top: 3px;
-    }
+    .ring-num { font-size: 26px; font-weight: 700; }
+    .ring-sub { font-size: 10px; color: var(--muted); margin-top: 3px; }
 
     .coach-box {
-      margin-top: 16px;
-      padding: 13px 15px;
-      border-radius: 14px;
-      background: var(--surface-alt);
-      font-size: 13.5px;
-      line-height: 1.5;
+      margin-top: 16px; padding: 13px 15px; border-radius: 14px;
+      background: var(--surface-alt); font-size: 13.5px; line-height: 1.5;
     }
     .coach-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 4px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
     }
 
-    .readiness-meta {
-      min-width: 0;
-      flex: 1;
-    }
-    .readiness-title {
-      font-size: 18px;
-      font-weight: 700;
-      margin: 0;
-      letter-spacing: -0.015em;
-    }
-    .readiness-ftp {
-      margin-top: 6px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    .readiness-ftp strong {
-      color: var(--text);
-      font-weight: 700;
-    }
+    .readiness-meta { min-width: 0; flex: 1; }
+    .readiness-title { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -0.015em; }
+    .readiness-ftp { margin-top: 6px; font-size: 13px; color: var(--muted); }
+    .readiness-ftp strong { color: var(--text); font-weight: 700; }
 
-    /* FTP Chart Card (ONLY chart on dashboard) */
-    .chart-card {
-      display: flex;
-      flex-direction: column;
-    }
-    .chart-header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .chart-value {
-      font-size: 32px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-top: 4px;
-    }
-    .chart-delta {
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .chart-stage {
-      position: relative;
-      flex: 1;
-      min-height: 185px;
-      margin-top: 12px;
-    }
-    .chart-stage svg {
-      width: 100%;
-      height: 100%;
-      min-height: 185px;
-      display: block;
-    }
+    /* Charts */
+    .chart-card { display: flex; flex-direction: column; }
+    .chart-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .chart-value { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; }
+    .chart-delta { font-size: 13px; font-weight: 600; }
+    .chart-stage { position: relative; flex: 1; min-height: 185px; margin-top: 12px; }
+    .chart-stage svg { width: 100%; height: 100%; min-height: 185px; display: block; }
     .chart-tooltip {
-      position: absolute;
-      pointer-events: none;
-      background: var(--text);
-      color: var(--bg);
-      padding: 6px 10px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-      transform: translate(-50%, -115%);
-      opacity: 0;
-      transition: opacity 0.12s ease;
+      position: absolute; pointer-events: none; background: var(--text); color: var(--bg);
+      padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      white-space: nowrap; transform: translate(-50%, -115%); opacity: 0; transition: opacity 0.12s ease;
     }
 
-    /* Morning Fatigue 1-10 */
-    .fatigue-header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .fatigue-title {
-      font-size: 15px;
-      font-weight: 700;
-      margin: 0;
-    }
-    .fatigue-grid {
-      margin-top: 12px;
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 8px;
-    }
-    @media (min-width: 640px) {
-      .fatigue-grid {
-        grid-template-columns: repeat(10, minmax(0, 1fr));
-      }
-    }
+    /* Fatigue 1-10 */
+    .fatigue-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .section-title { font-size: 16px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+    .fatigue-grid { margin-top: 12px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 640px) { .fatigue-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
     .f-btn {
-      min-height: 44px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      font-size: 14px;
-      font-weight: 700;
-      transition: all 0.12s ease;
+      min-height: 44px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-alt); font-size: 14px; font-weight: 700; transition: all 0.12s ease;
     }
     .f-btn:hover { border-color: var(--accent); }
-    .f-btn.active-ok { background: var(--ok); border-color: var(--ok); color: #FFF; }
+    .f-btn.active-ok { background: #0F766E; border-color: #0F766E; color: #FFF; }
     .f-btn.active-warn { background: #D97706; border-color: #D97706; color: #FFF; }
     .f-btn.active-danger { background: #DC2626; border-color: #DC2626; color: #FFF; }
-    .fatigue-scale-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 6px;
-    }
-    .fatigue-impact {
-      margin-top: 12px;
-      padding: 10px 13px;
-      border-radius: 12px;
-      font-size: 13px;
-      line-height: 1.45;
-      background: var(--surface-alt);
-    }
+    .fatigue-scale-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .fatigue-impact { margin-top: 12px; padding: 10px 13px; border-radius: 12px; font-size: 13px; line-height: 1.45; background: var(--surface-alt); }
 
     /* 7-day plan */
-    .week-header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-    .week-header h2 {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 700;
-    }
-    .week-sub {
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-    .days-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-    @media (min-width: 720px) {
-      .days-grid {
-        grid-template-columns: repeat(7, minmax(0, 1fr));
-      }
-    }
+    .week-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .week-header h2 { margin: 0; font-size: 17px; font-weight: 700; }
+    .week-sub { font-size: 12.5px; color: var(--muted); }
+    .days-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 720px) { .days-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 
     .day-card {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      text-align: left;
-      padding: 13px;
-      border-radius: 16px;
-      border: 1.5px solid var(--border);
-      background: var(--surface);
-      transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
-      cursor: pointer;
-      user-select: none;
+      display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 13px;
+      border-radius: 16px; border: 1.5px solid var(--border); background: var(--surface);
+      transition: border-color 0.14s ease, background 0.14s ease; cursor: pointer; user-select: none;
     }
     @media (max-width: 719px) {
-      .day-card {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-      }
+      .day-card { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
       .day-main { flex: 1; min-width: 0; }
       .day-right { text-align: right; flex-shrink: 0; }
     }
     .day-card:hover { background: var(--surface-alt); }
-    .day-card.selected {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-    .day-card.drag-over {
-      border-color: var(--accent);
-      border-style: dashed;
-      background: var(--accent-soft);
-    }
+    .day-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .day-card.drag-over { border-color: var(--accent); border-style: dashed; background: var(--accent-soft); }
     .day-card.today-card .day-label { color: var(--accent); }
     .day-card.rest-card { opacity: 0.78; }
 
-    .day-label {
-      font-size: 12px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .day-date {
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .day-sport {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-    }
-    .sp-cycling { color: #0B5CFF; }
-    .sp-strength { color: #4F46E5; }
-    .sp-running { color: #C2410C; }
+    .day-label { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .day-date { font-size: 11px; color: var(--muted); }
+    .day-sport { font-size: 11px; font-weight: 700; }
+    .sp-cycling { color: var(--cyk); }
+    .sp-strength { color: var(--str); }
+    .sp-running { color: var(--run); }
     .sp-rest { color: var(--muted); }
-    :root[data-theme="dark"] .sp-cycling { color: #60A5FA; }
-    :root[data-theme="dark"] .sp-strength { color: #A5B4FC; }
-    :root[data-theme="dark"] .sp-running { color: #FB923C; }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) .sp-cycling { color: #60A5FA; }
-      :root:not([data-theme="light"]) .sp-strength { color: #A5B4FC; }
-      :root:not([data-theme="light"]) .sp-running { color: #FB923C; }
-    }
 
-    .day-title {
-      font-size: 13.5px;
-      font-weight: 600;
-      line-height: 1.3;
-      margin: 2px 0 0;
-    }
-    .day-meta {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .day-title { font-size: 13.5px; font-weight: 600; line-height: 1.3; margin: 2px 0 0; }
+    .day-meta { font-size: 12px; color: var(--muted); }
     .adapted-tag {
-      display: inline-block;
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--warn);
-      background: var(--warn-soft);
-      padding: 2px 6px;
-      border-radius: 6px;
-      margin-top: 2px;
+      display: inline-block; font-size: 10px; font-weight: 700; color: var(--warn);
+      background: var(--warn-soft); padding: 2px 6px; border-radius: 6px; margin-top: 2px;
     }
 
-    /* Day Detail Panel */
-    .detail-panel {
-      margin-top: 16px;
-      padding: 18px;
-      border-radius: 16px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-    }
-    .detail-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .detail-title {
-      margin: 4px 0 0;
-      font-size: 19px;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-    }
-    .detail-meta {
-      font-size: 13px;
-      color: var(--muted);
-      margin-top: 4px;
-    }
+    /* Detail panel */
+    .detail-panel { margin-top: 16px; padding: 18px; border-radius: 16px; border: 1px solid var(--border); background: var(--bg); }
+    .detail-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .detail-title { margin: 4px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -0.015em; }
+    .detail-meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
     .detail-list {
-      list-style: none;
-      margin: 14px 0 0;
-      padding: 0;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      overflow: hidden;
+      list-style: none; margin: 14px 0 0; padding: 0; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--surface); overflow: hidden;
     }
     .detail-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap;
     }
     .detail-item:last-child { border-bottom: none; }
-    .item-name {
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .item-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .item-metrics {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 13px;
-    }
-    .watts-badge {
-      font-weight: 700;
-      color: var(--accent);
-      background: var(--accent-soft);
-      padding: 4px 8px;
-      border-radius: 8px;
-    }
-    .zone-badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 7px;
-      background: var(--surface-alt);
-      color: var(--muted);
-    }
+    .item-name { font-size: 14px; font-weight: 600; }
+    .item-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .item-metrics { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+    .watts-badge { font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 4px 8px; border-radius: 8px; }
+    .zone-badge { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 7px; background: var(--surface-alt); color: var(--muted); }
 
-    .move-picker {
-      margin-top: 14px;
-      padding: 14px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-    }
-    .move-picker-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
-    .move-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-      gap: 8px;
-    }
+    .move-picker { margin-top: 14px; padding: 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
+    .move-picker-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 10px; }
+    .move-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
     .move-slot {
-      min-height: 44px;
-      padding: 6px 8px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      font-size: 12px;
-      font-weight: 600;
-      text-align: center;
+      min-height: 44px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-alt); font-size: 12px; font-weight: 600; text-align: center;
     }
     .move-slot:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
     .move-slot:disabled { opacity: 0.45; cursor: default; background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 
+    /* Calendar + History */
+    .filter-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .filter-btn {
+      min-height: 34px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #FFF; }
+    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; }
+    .cal-title { font-size: 16px; font-weight: 700; text-transform: capitalize; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    .cal-wd { text-align: center; font-size: 11px; font-weight: 600; color: var(--muted); padding: 4px 0; }
+    .cal-cell {
+      min-height: 48px; border-radius: 10px; border: 1px solid transparent; padding: 6px 4px;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
+      background: var(--surface-alt); transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .cal-cell.out { opacity: 0.36; }
+    .cal-cell:hover { border-color: var(--accent); }
+    .cal-cell.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .cal-num { font-size: 12px; font-weight: 600; line-height: 1; }
+    .cal-dots { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; }
+    .cal-dot { width: 6px; height: 6px; border-radius: 999px; }
+
+    .act-row {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 14px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .act-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .act-title { font-size: 14.5px; font-weight: 600; margin: 2px 0 0; }
+    .act-metrics { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+    .act-load { font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; }
+
+    /* Sleep stages bar */
+    .sleep-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--surface-alt); margin-top: 12px; gap: 2px; }
+    .sleep-seg-deep { background: #1D4ED8; }
+    .sleep-seg-rem { background: #7C3AED; }
+    .sleep-seg-light { background: #38BDF8; }
+    .sleep-seg-awake { background: #F59E0B; }
+    .kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    @media (min-width: 520px) { .kv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .kv-box { padding: 11px 13px; border-radius: 12px; background: var(--surface-alt); }
+    .kv-k { font-size: 11.5px; color: var(--muted); }
+    .kv-v { font-size: 17px; font-weight: 700; margin-top: 2px; }
+
+    /* Goal form */
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
+    @media (min-width: 640px) { .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    label.field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+    input[type="month"], input[type="number"], input[type="text"] {
+      min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font: inherit; font-size: 14px; font-weight: 600;
+    }
+    input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+    .form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-items: center; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+      background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; box-shadow: 0 10px 28px rgba(0,0,0,0.22); z-index: 60;
+      opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
+    }
+    .toast.show { opacity: 1; }
+
     footer {
-      max-width: 1080px;
-      margin: 18px auto 0;
+      max-width: 1080px; margin: 18px auto 0;
       padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: 12px;
-      color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 10px; font-size: 12px; color: var(--muted);
     }
-    .link-btn {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--accent);
-      padding: 4px 0;
-    }
+    .link-btn { font-size: 12px; font-weight: 600; color: var(--accent); padding: 4px 0; }
     .link-btn:hover { text-decoration: underline; }
     .empty-msg {
-      margin-top: 14px;
-      padding: 14px;
-      border-radius: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 13.5px;
-      color: var(--muted);
+      margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); font-size: 13.5px; color: var(--muted); line-height: 1.5;
     }
   </style>
 <script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
   <header>
     <div class="header-inner">
-      <div class="brand">
-        <h1>Tempo</h1>
-        <span class="phase-inline" id="headerPhase">Načítám plán…</span>
+      <div class="header-top">
+        <div class="brand">
+          <h1>Tempo</h1>
+          <span class="phase-inline" id="headerPhase">Načítám plán…</span>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-ghost-icon" id="themeBtn" type="button" aria-label="Přepnout světlý/tmavý režim" title="Přepnout režim">◐</button>
+          <button class="btn btn-primary" id="refreshBtn" type="button">Obnovit</button>
+        </div>
       </div>
-      <div class="header-actions">
-        <button class="btn btn-ghost-icon" id="themeBtn" type="button" aria-label="Přepnout světlý/tmavý režim" title="Přepnout režim">◐</button>
-        <button class="btn btn-primary" id="refreshBtn" type="button">Obnovit plán</button>
-      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Hlavní navigace">
+        <button type="button" role="tab" class="tab-btn active" data-tab="dashboard" aria-selected="true">Dashboard</button>
+        <button type="button" role="tab" class="tab-btn" data-tab="history" aria-selected="false">Historie &amp; Kalendář</button>
+        <button type="button" role="tab" class="tab-btn" data-tab="analytics" aria-selected="false">Analytika &amp; Cíl</button>
+      </nav>
     </div>
   </header>
 
@@ -709,8 +556,10 @@
 
   <footer>
     <span id="footerMeta">Zdroj: ./plan.json</span>
-    <button type="button" class="link-btn" id="resetLocalBtn" hidden>Obnovit původní rozvrh a únavu</button>
+    <button type="button" class="link-btn" id="resetLocalBtn" hidden>Obnovit výchozí rozvrh, únavu a cíl</button>
   </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
     const SAMPLE_PLAN = {
@@ -727,12 +576,8 @@
       ],
       days: [
         {
-          date: "2026-12-25",
-          dayName: "Čtvrtek",
-          sport: "Cycling",
-          title: "Základní vytrvalost Z2",
-          totalMinutes: 90,
-          environment: "Indoor (Rouvy)",
+          date: "2026-12-25", dayName: "Čtvrtek", sport: "Cycling",
+          title: "Základní vytrvalost Z2", totalMinutes: 90, environment: "Indoor (Rouvy)",
           intervals: [
             { name: "Rozjetí", durationMin: 15, watts: 140, targetHR: "110-120 bpm", zone: "Z1" },
             { name: "Hlavní blok Z2", durationMin: 60, watts: 190, targetHR: "125-140 bpm", zone: "Z2" },
@@ -741,12 +586,8 @@
           exercises: []
         },
         {
-          date: "2026-12-26",
-          dayName: "Pátek",
-          sport: "Strength",
-          title: "Maximální síla nohou",
-          totalMinutes: 60,
-          environment: "Gym",
+          date: "2026-12-26", dayName: "Pátek", sport: "Strength",
+          title: "Maximální síla nohou", totalMinutes: 60, environment: "Gym",
           intervals: [],
           exercises: [
             { bodyPart: "Nohy", exercise: "Dřep s velkou činkou", sets: 5, reps: "5" },
@@ -755,46 +596,29 @@
           ]
         },
         {
-          date: "2026-12-27",
-          dayName: "Sobota",
-          sport: "Cycling",
-          title: "Delší venkovní vytrvalost",
-          totalMinutes: 180,
-          environment: "Outdoor",
+          date: "2026-12-27", dayName: "Sobota", sport: "Cycling",
+          title: "Delší venkovní vytrvalost", totalMinutes: 180, environment: "Outdoor",
           intervals: [
             { name: "Souvislá vytrvalostní jízda", durationMin: 180, watts: 175, targetHR: "125-135 bpm", zone: "Z2" }
           ],
           exercises: []
         },
         {
-          date: "2026-12-28",
-          dayName: "Neděle",
-          sport: "Running",
-          title: "Regenerační / vytrvalostní běh",
-          totalMinutes: 45,
-          environment: "Outdoor",
+          date: "2026-12-28", dayName: "Neděle", sport: "Running",
+          title: "Regenerační / vytrvalostní běh", totalMinutes: 45, environment: "Outdoor",
           intervals: [
             { name: "Klidný trailový běh", durationMin: 45, watts: null, targetHR: "120-130 bpm", zone: "Z2" }
           ],
           exercises: []
         },
         {
-          date: "2026-12-29",
-          dayName: "Pondělí",
-          sport: "Rest",
-          title: "Úplné volno",
-          totalMinutes: 0,
-          environment: "None",
-          intervals: [],
-          exercises: []
+          date: "2026-12-29", dayName: "Pondělí", sport: "Rest",
+          title: "Úplné volno", totalMinutes: 0, environment: "None",
+          intervals: [], exercises: []
         },
         {
-          date: "2026-12-30",
-          dayName: "Úterý",
-          sport: "Cycling",
-          title: "Z2 s kadenčními prvky",
-          totalMinutes: 75,
-          environment: "Indoor (Rouvy)",
+          date: "2026-12-30", dayName: "Úterý", sport: "Cycling",
+          title: "Z2 s kadenčními prvky", totalMinutes: 75, environment: "Indoor (Rouvy)",
           intervals: [
             { name: "Rozjetí", durationMin: 15, watts: 140, targetHR: "110-120 bpm", zone: "Z1" },
             { name: "Z2 s 3x 1 min vysoká kadence (>100 rpm)", durationMin: 45, watts: 185, targetHR: "125-135 bpm", zone: "Z2" },
@@ -803,81 +627,101 @@
           exercises: []
         },
         {
-          date: "2026-12-31",
-          dayName: "Středa",
-          sport: "Cycling",
-          title: "Lehké vytočení před Silvestrem",
-          totalMinutes: 50,
-          environment: "Indoor (Rouvy)",
+          date: "2026-12-31", dayName: "Středa", sport: "Cycling",
+          title: "Lehké vytočení před Silvestrem", totalMinutes: 50, environment: "Indoor (Rouvy)",
           intervals: [
             { name: "Regenerační spin", durationMin: 50, watts: 150, targetHR: "115-125 bpm", zone: "Z1" }
           ],
           exercises: []
         }
-      ]
+      ],
+      garminHistory: {
+        activities: [],
+        hrv: null,
+        latestSleep: null,
+        latestDaily: null
+      }
     };
 
     const THEME_KEY = "tempo-plan-theme-v1";
     const OVERRIDE_KEY = "tempo-plan-overrides-v1";
+    const GOAL_KEY = "tempo-plan-goal-v1";
 
     const state = {
+      activeTab: "dashboard",
       rawPlan: null,
       isFallback: false,
-      days: [],            // current ordered workout payloads mapped onto slot dates
-      slots: [],           // original [{ date, dayName }]
+      days: [],
+      slots: [],
       selectedIndex: 0,
       moveOpen: false,
-      fatigue: null,       // 1..10 or null
+      fatigue: null,
       dragIndex: null,
       hasLocalChanges: false,
+      goal: { raceMonth: "", raceDurationHours: "", ftp: "" },
+      histFilter: "all",
+      histMonth: "",
+      histSelectedDate: "",
     };
 
     function esc(v) {
       return String(v ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
+    function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
-    function clone(obj) {
-      return JSON.parse(JSON.stringify(obj));
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
     function formatShortDate(iso) {
       if (!iso) return "";
-      const parts = String(iso).slice(0, 10).split("-");
-      if (parts.length !== 3) return iso;
-      return `${Number(parts[2])}.${Number(parts[1])}.`;
+      const p = String(iso).slice(0, 10).split("-");
+      if (p.length !== 3) return String(iso);
+      return `${Number(p[2])}.${Number(p[1])}.`;
     }
-
+    function formatFullDate(iso) {
+      if (!iso) return "—";
+      const p = String(iso).slice(0, 10).split("-");
+      if (p.length !== 3) return String(iso);
+      return `${Number(p[2])}.${Number(p[1])}.${p[0]}`;
+    }
     function formatDuration(min) {
       const m = Math.round(Number(min) || 0);
       if (m <= 0) return "0 min";
       if (m < 60) return `${m} min`;
       const h = Math.floor(m / 60);
-      const rem = m % 60;
-      return rem === 0 ? `${h} h` : `${h} h ${rem} min`;
+      const r = m % 60;
+      return r === 0 ? `${h} h` : `${h} h ${r} min`;
     }
-
+    function formatMonthTitle(ym) {
+      const [y, m] = (ym || "").split("-").map(Number);
+      if (!y || !m) return ym;
+      return new Date(y, m - 1, 1).toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
+    }
     function sportMeta(sport) {
       const s = String(sport || "").toLowerCase();
-      if (s.includes("cycl") || s.includes("cykl") || s.includes("bike")) {
-        return { label: "Cyklistika", cls: "sp-cycling", key: "cycling" };
+      if (s.includes("cycl") || s.includes("cykl") || s.includes("bike") || s.includes("ride") || s.includes("rouvy") || s.includes("indoor_cycling")) {
+        return { label: "Cyklistika", cls: "sp-cycling", key: "cycling", color: "var(--cyk)" };
       }
-      if (s.includes("str") || s.includes("síl") || s.includes("sil") || s.includes("gym") || s.includes("mob")) {
-        return { label: "Síla", cls: "sp-strength", key: "strength" };
+      if (s.includes("str") || s.includes("síl") || s.includes("sil") || s.includes("gym") || s.includes("mob") || s.includes("weight")) {
+        return { label: "Síla", cls: "sp-strength", key: "strength", color: "var(--str)" };
       }
-      if (s.includes("run") || s.includes("běh") || s.includes("beh")) {
-        return { label: "Běh", cls: "sp-running", key: "running" };
+      if (s.includes("run") || s.includes("běh") || s.includes("beh") || s.includes("trail") || s.includes("treadmill")) {
+        return { label: "Běh", cls: "sp-running", key: "running", color: "var(--run)" };
       }
       if (s.includes("rest") || s.includes("voln") || s.includes("regen")) {
-        return { label: "Volno", cls: "sp-rest", key: "rest" };
+        return { label: "Volno", cls: "sp-rest", key: "rest", color: "var(--muted)" };
       }
-      return { label: sport || "Trénink", cls: "sp-cycling", key: "other" };
+      return { label: sport || "Ostatní", cls: "sp-cycling", key: "other", color: "var(--muted)" };
     }
-
     function statusMeta(status, score) {
       const st = String(status || "").toUpperCase();
       if (st === "STOP" || score < 35) return { label: "Zastavit · Volno", color: "#DC2626", chip: "chip-danger" };
@@ -886,60 +730,103 @@
       return { label: "Optimální", color: "#0F766E", chip: "chip-ok" };
     }
 
+    // Goal & FTP helpers (localStorage)
+    function loadGoal() {
+      try {
+        const raw = localStorage.getItem(GOAL_KEY);
+        if (!raw) return null;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== "object") return null;
+        return {
+          raceMonth: typeof p.raceMonth === "string" ? p.raceMonth : "",
+          raceDurationHours: p.raceDurationHours !== undefined && p.raceDurationHours !== "" ? String(p.raceDurationHours) : "",
+          ftp: p.ftp !== undefined && p.ftp !== "" ? String(p.ftp) : "",
+        };
+      } catch { return null; }
+    }
+    function saveGoalLocal(g) {
+      try { localStorage.setItem(GOAL_KEY, JSON.stringify(g)); } catch {}
+    }
+
+    function getPlanFtp() {
+      const p = state.rawPlan;
+      return Math.round(Number(p?.ftp) || Number(p?.ftpHistory?.[p.ftpHistory.length - 1]?.ftp) || 280);
+    }
+    function getEffectiveFtp() {
+      const custom = Number(state.goal?.ftp);
+      if (Number.isFinite(custom) && custom >= 80 && custom <= 600) return Math.round(custom);
+      return getPlanFtp();
+    }
+    function getFtpScale() {
+      const base = getPlanFtp();
+      const eff = getEffectiveFtp();
+      return base > 0 ? eff / base : 1;
+    }
+
+    function computePhaseFromGoal(goal, fallbackPhase) {
+      if (!goal?.raceMonth || !/^\d{4}-\d{2}$/.test(goal.raceMonth)) {
+        return { name: fallbackPhase || "Báze", focus: null, weeksLeft: null, custom: false };
+      }
+      const [y, m] = goal.raceMonth.split("-").map(Number);
+      const target = new Date(y, m - 1, 15);
+      const now = new Date();
+      const weeks = Math.round((target.getTime() - now.getTime()) / (7 * 86400000));
+      const dur = Number(goal.raceDurationHours) || 3;
+      const isEndurance = dur >= 3;
+      if (weeks <= 2) return { name: "Ladění formy (Taper)", focus: "Openers · bez těžké síly", weeksLeft: weeks, custom: true };
+      if (weeks <= 6) return { name: "Specifická příprava", focus: isEndurance ? "Odolnost v únavě (Durability)" : "VO2max intervaly", weeksLeft: weeks, custom: true };
+      if (weeks <= 12) return { name: "Rozvoj (Build)", focus: isEndurance ? "Sweet Spot & udržovací síla" : "Práh (FTP) & udržovací síla", weeksLeft: weeks, custom: true };
+      return { name: "Báze (Base)", focus: "Vytrvalost Z2 & základní síla", weeksLeft: weeks, custom: true };
+    }
+
     function fatigueInfo(f) {
       if (f === null) return { label: "Nezadáno", tone: "", text: "Vyber ranní pocit únavy (1–10) pro okamžitou lokální úpravu dnešního tréninku." };
       if (f >= 8) return { label: "Totální vyčerpání", tone: "color:var(--danger);background:var(--danger-soft);", text: `Únava ${f}/10: Dnešní trénink je lokálně přepnut na úplné volno (0 min). Tělo potřebuje regeneraci.` };
       if (f >= 6) return { label: "Zvýšená únava", tone: "color:var(--warn);background:var(--warn-soft);", text: `Únava ${f}/10: Dnešní trénink byl zmírněn na lehkou regeneraci (Z1 / mobilita) a zkrácen o 40 %.` };
-      if (f >= 4) return { label: "Mírná únava", tone: "color:var(--warn);background:var(--warn-soft);", text: `Únava ${f}/10: Cílové watty sníženy o 7 % a délka tréninku zkrácena o 10 % pro zachování kvality.` };
+      if (f >= 4) return { label: "Mírná únava", tone: "color:var(--warn);background:var(--warn-soft);", text: `Únava ${f}/10: Cílové watty sníženy o 7 % a délka tréninku zkrácena o 10 %.` };
       return { label: f === 1 ? "Svěží" : "Dobrá energie", tone: "color:var(--ok);background:var(--ok-soft);", text: `Únava ${f}/10: Optimální pocit — dnešní plán běží na 100 %.` };
     }
 
-    function applyFatigueToDay(day, f, ftp) {
+    function applyFatigueAndFtp(day, fatigue, ftpScale, effectiveFtp, isToday) {
       const base = clone(day);
-      if (f === null || f <= 3) {
-        return { ...base, _adaptedLabel: null };
+      // Scale cycling watts by custom FTP override first
+      base.intervals = (base.intervals || []).map((iv) => ({
+        ...iv,
+        watts: typeof iv.watts === "number" && Number.isFinite(iv.watts)
+          ? Math.round(iv.watts * ftpScale)
+          : iv.watts,
+      }));
+      if (!isToday || fatigue === null || fatigue <= 3) {
+        return { ...base, _adaptedLabel: Math.abs(ftpScale - 1) > 0.005 && (base.intervals || []).some((iv) => typeof iv.watts === "number") ? `FTP ${effectiveFtp} W` : null };
       }
       const sp = sportMeta(base.sport).key;
-      if (f >= 8) {
+      if (fatigue >= 8) {
         return {
-          ...base,
-          sport: "Rest",
-          title: "Úplné volno (únava " + f + "/10)",
-          totalMinutes: 0,
-          environment: "None",
-          intervals: [],
-          exercises: [],
-          _adaptedLabel: "Volno · " + f + "/10",
+          ...base, sport: "Rest", title: `Úplné volno (únava ${fatigue}/10)`,
+          totalMinutes: 0, environment: "None", intervals: [], exercises: [],
+          _adaptedLabel: `Volno · ${fatigue}/10`,
         };
       }
-      if (f >= 6) {
+      if (fatigue >= 6) {
         if (sp === "rest") return { ...base, _adaptedLabel: null };
         const newMin = Math.max(20, Math.round((Number(base.totalMinutes) || 45) * 0.6));
         if (sp === "cycling") {
-          const recW = Math.round((Number(ftp) || 240) * 0.52);
+          const recW = Math.round(effectiveFtp * 0.52);
           return {
-            ...base,
-            title: "Regenerační vytočení Z1",
-            totalMinutes: newMin,
+            ...base, title: "Regenerační vytočení Z1", totalMinutes: newMin,
             intervals: [{ name: "Lehké šlapání (kadence 90+ rpm)", durationMin: newMin, watts: recW, targetHR: "pod 120 bpm", zone: "Z1" }],
-            exercises: [],
-            _adaptedLabel: "Z1 · −40 %",
+            exercises: [], _adaptedLabel: "Z1 · −40 %",
           };
         }
         if (sp === "running") {
           return {
-            ...base,
-            title: "Lehký regenerační klus Z1",
-            totalMinutes: newMin,
+            ...base, title: "Lehký regenerační klus Z1", totalMinutes: newMin,
             intervals: [{ name: "Volný regenerační výklus", durationMin: newMin, watts: null, targetHR: "110-122 bpm", zone: "Z1" }],
-            exercises: [],
-            _adaptedLabel: "Z1 · −40 %",
+            exercises: [], _adaptedLabel: "Z1 · −40 %",
           };
         }
         return {
-          ...base,
-          title: "Mobilita a uvolnění",
-          totalMinutes: Math.max(20, Math.round((Number(base.totalMinutes) || 40) * 0.6)),
+          ...base, title: "Mobilita a uvolnění", totalMinutes: Math.max(20, Math.round((Number(base.totalMinutes) || 40) * 0.6)),
           intervals: [],
           exercises: [
             { bodyPart: "Kyčle", exercise: "Mobilita kyčlí 90/90", sets: 2, reps: "60 sec / strana" },
@@ -949,9 +836,8 @@
           _adaptedLabel: "Mobilita · −40 %",
         };
       }
-      // 4..5: -7% watts, -10% duration
       if (sp === "rest") return { ...base, _adaptedLabel: null };
-      const scaledIntervals = (base.intervals || []).map((iv) => ({
+      const scaledIntervals = base.intervals.map((iv) => ({
         ...iv,
         durationMin: Math.max(1, Math.round((Number(iv.durationMin) || 0) * 0.9)),
         watts: typeof iv.watts === "number" ? Math.round(iv.watts * 0.93) : iv.watts,
@@ -959,353 +845,352 @@
       const scaledMin = scaledIntervals.length > 0
         ? scaledIntervals.reduce((s, iv) => s + (Number(iv.durationMin) || 0), 0)
         : Math.max(15, Math.round((Number(base.totalMinutes) || 0) * 0.9));
-      return {
-        ...base,
-        totalMinutes: scaledMin,
-        intervals: scaledIntervals,
-        _adaptedLabel: "−7 % W · −10 % čas",
-      };
+      return { ...base, totalMinutes: scaledMin, intervals: scaledIntervals, _adaptedLabel: "−7 % W · −10 % čas" };
+    }
+
+    // Normalizers for garminHistory (flexible schema support)
+    function normalizeActivities(raw) {
+      const arr = Array.isArray(raw?.garminHistory?.activities)
+        ? raw.garminHistory.activities
+        : Array.isArray(raw?.activities) ? raw.activities : [];
+      return arr
+        .map((a, idx) => {
+          const dateRaw = a.date ?? a.startTimeLocal ?? a.startDate ?? a.calendarDate ?? a.beginTimestamp ?? "";
+          const dateStr = typeof dateRaw === "number"
+            ? new Date(dateRaw).toISOString().slice(0, 10)
+            : String(dateRaw).slice(0, 10);
+          const sportRaw = typeof a.sport === "string"
+            ? a.sport
+            : typeof a.activityType === "object"
+            ? a.activityType?.typeKey ?? a.activityType?.parentTypeKey
+            : a.activityType ?? a.type ?? a.typeKey ?? "other";
+          const durMin = a.durationMin !== undefined
+            ? Number(a.durationMin)
+            : a.durationSec !== undefined
+            ? Number(a.durationSec) / 60
+            : a.duration !== undefined
+            ? (Number(a.duration) > 600 ? Number(a.duration) / 60 : Number(a.duration))
+            : 0;
+          const distKm = a.distanceKm !== undefined
+            ? Number(a.distanceKm)
+            : a.distanceMeters !== undefined
+            ? Number(a.distanceMeters) / 1000
+            : a.distance !== undefined
+            ? (Number(a.distance) > 200 ? Number(a.distance) / 1000 : Number(a.distance))
+            : null;
+          const avgWatts = a.avgPowerW ?? a.avgPower ?? a.averagePower ?? a.avgWatts ?? a.watts ?? a.normPower ?? null;
+          const avgHr = a.avgHr ?? a.averageHR ?? a.avgHR ?? a.heartRate ?? null;
+          const maxHr = a.maxHr ?? a.maxHR ?? null;
+          const load = a.loadTss ?? a.tss ?? a.activityTrainingLoad ?? a.trainingLoad ?? a.load ?? null;
+          return {
+            id: a.id ?? a.activityId ?? `act-${idx}`,
+            date: dateStr,
+            title: a.title ?? a.activityName ?? a.name ?? sportMeta(sportRaw).label,
+            sport: sportMeta(sportRaw),
+            durationMin: Math.round(Number(durMin) || 0),
+            distanceKm: distKm !== null && Number.isFinite(distKm) && distKm > 0 ? Number(distKm.toFixed(1)) : null,
+            avgWatts: avgWatts !== null && Number.isFinite(Number(avgWatts)) && Number(avgWatts) > 0 ? Math.round(Number(avgWatts)) : null,
+            avgHr: avgHr !== null && Number.isFinite(Number(avgHr)) && Number(avgHr) > 0 ? Math.round(Number(avgHr)) : null,
+            maxHr: maxHr !== null && Number.isFinite(Number(maxHr)) && Number(maxHr) > 0 ? Math.round(Number(maxHr)) : null,
+            load: load !== null && Number.isFinite(Number(load)) && Number(load) > 0 ? Math.round(Number(load)) : null,
+          };
+        })
+        .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    }
+
+    function normalizeHrv(rawHrv) {
+      if (!rawHrv) return null;
+      const listRaw = Array.isArray(rawHrv)
+        ? rawHrv
+        : rawHrv.history ?? rawHrv.entries ?? rawHrv.daily ?? rawHrv.hrvSummaries ?? rawHrv.values ?? [];
+      const entries = (Array.isArray(listRaw) ? listRaw : [])
+        .map((x) => {
+          const val = x.hrv ?? x.lastNightAvg ?? x.value ?? x.weeklyAvg ?? x.avg ?? null;
+          const date = String(x.date ?? x.calendarDate ?? "").slice(0, 10);
+          return {
+            date,
+            val: val !== null && Number.isFinite(Number(val)) ? Math.round(Number(val)) : null,
+            status: x.status ?? x.hrvStatus ?? null,
+            low: x.baselineLow ?? x.baseline?.balancedLow ?? null,
+            high: x.baselineHigh ?? x.baseline?.balancedUpper ?? null,
+          };
+        })
+        .filter((x) => x.val !== null)
+        .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+      const obj = Array.isArray(rawHrv) ? {} : rawHrv;
+      const latest = entries[entries.length - 1];
+      const baseLow = obj.baselineLow ?? obj.baseline?.balancedLow ?? obj.balancedLow ?? latest?.low ?? null;
+      const baseHigh = obj.baselineHigh ?? obj.baseline?.balancedUpper ?? obj.balancedHigh ?? latest?.high ?? null;
+      const lastNight = obj.lastNight ?? obj.lastNightAvg ?? obj.latest ?? latest?.val ?? null;
+      const weeklyAvg = obj.weeklyAvg ?? obj.sevenDayAvg ?? (entries.length ? Math.round(entries.slice(-7).reduce((s, e) => s + e.val, 0) / Math.min(7, entries.length)) : lastNight);
+      const status = obj.status ?? obj.hrvStatus ?? latest?.status ?? null;
+      if (lastNight === null && weeklyAvg === null && entries.length === 0) return null;
+      return { entries, lastNight, weeklyAvg, baseLow, baseHigh, status };
     }
 
     function saveOverrides() {
       try {
         const order = state.days.map((d) => d._origIdx);
-        const payload = {
+        localStorage.setItem(OVERRIDE_KEY, JSON.stringify({
           generatedAt: state.rawPlan?.generatedAt || "",
           order,
           fatigue: state.fatigue,
-        };
-        localStorage.setItem(OVERRIDE_KEY, JSON.stringify(payload));
-        const isReordered = order.some((val, idx) => val !== idx);
-        state.hasLocalChanges = isReordered || state.fatigue !== null;
-      } catch {
-        // ignore storage errors
-      }
+        }));
+        updateHasLocalChanges();
+      } catch {}
     }
-
+    function updateHasLocalChanges() {
+      const order = state.days.map((d) => d._origIdx);
+      const isReordered = order.some((val, idx) => val !== idx);
+      const hasGoal = Boolean(state.goal?.raceMonth || state.goal?.raceDurationHours || state.goal?.ftp);
+      state.hasLocalChanges = isReordered || state.fatigue !== null || hasGoal;
+    }
     function loadOverrides(generatedAt, dayCount) {
       try {
         const raw = localStorage.getItem(OVERRIDE_KEY);
         if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || parsed.generatedAt !== (generatedAt || "")) return null;
-        const validOrder =
-          Array.isArray(parsed.order) &&
-          parsed.order.length === dayCount &&
-          new Set(parsed.order).size === dayCount;
+        const p = JSON.parse(raw);
+        if (!p || p.generatedAt !== (generatedAt || "")) return null;
+        const validOrder = Array.isArray(p.order) && p.order.length === dayCount && new Set(p.order).size === dayCount;
         return {
-          order: validOrder ? parsed.order : null,
-          fatigue:
-            typeof parsed.fatigue === "number" && parsed.fatigue >= 1 && parsed.fatigue <= 10
-              ? Math.round(parsed.fatigue)
-              : null,
+          order: validOrder ? p.order : null,
+          fatigue: typeof p.fatigue === "number" && p.fatigue >= 1 && p.fatigue <= 10 ? Math.round(p.fatigue) : null,
         };
-      } catch {
-        return null;
-      }
+      } catch { return null; }
     }
 
     function buildStateFromPlan(plan, isFallback) {
       state.rawPlan = plan;
       state.isFallback = isFallback;
       const rawDays = Array.isArray(plan.days) ? plan.days.slice(0, 7) : [];
-      state.slots = rawDays.map((d, i) => ({
-        date: d.date || "",
-        dayName: d.dayName || `Den ${i + 1}`,
-      }));
-
+      state.slots = rawDays.map((d, i) => ({ date: d.date || "", dayName: d.dayName || `Den ${i + 1}` }));
       const indexedDays = rawDays.map((d, i) => ({ ...clone(d), _origIdx: i }));
       const ov = loadOverrides(plan.generatedAt, indexedDays.length);
-      if (ov && ov.order) {
-        state.days = ov.order.map((origIdx) => indexedDays[origIdx]);
-      } else {
-        state.days = indexedDays;
-      }
+      state.days = ov && ov.order ? ov.order.map((origIdx) => indexedDays[origIdx]) : indexedDays;
       state.fatigue = ov ? ov.fatigue : null;
-      state.hasLocalChanges = Boolean(
-        ov && (ov.fatigue !== null || (ov.order && ov.order.some((v, i) => v !== i)))
-      );
+      const savedGoal = loadGoal();
+      if (savedGoal) state.goal = savedGoal;
       if (state.selectedIndex >= state.days.length) state.selectedIndex = 0;
       state.moveOpen = false;
+
+      const acts = normalizeActivities(plan);
+      if (!state.histMonth) {
+        state.histMonth = acts[0]?.date?.slice(0, 7) || new Date().toISOString().slice(0, 7);
+      }
+      updateHasLocalChanges();
     }
 
     function swapDays(fromIdx, toIdx) {
       if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= state.days.length || toIdx >= state.days.length) return;
       const copy = [...state.days];
-      const temp = copy[fromIdx];
-      copy[fromIdx] = copy[toIdx];
-      copy[toIdx] = temp;
+      const tmp = copy[fromIdx]; copy[fromIdx] = copy[toIdx]; copy[toIdx] = tmp;
       state.days = copy;
       state.selectedIndex = toIdx;
       state.moveOpen = false;
       saveOverrides();
       render();
+      showToast("Rozvrh dnů byl aktualizován");
     }
 
-    function buildFtpChartSvg(history, fallbackFtp) {
-      const points = Array.isArray(history) && history.length > 0
-        ? history
-            .filter((p) => p && typeof p.ftp === "number")
-            .map((p) => ({ date: p.date || "", ftp: Math.round(p.ftp) }))
-        : [{ date: state.rawPlan?.generatedAt?.slice(0, 10) || "", ftp: Math.round(Number(fallbackFtp) || 280) }];
+    function buildFtpChartSvg(history, effectiveFtp, ftpChanged) {
+      let points = Array.isArray(history)
+        ? history.filter((p) => p && typeof p.ftp === "number").map((p) => ({ date: p.date || "", ftp: Math.round(p.ftp) }))
+        : [];
+      if (points.length === 0) {
+        points = [{ date: state.rawPlan?.generatedAt?.slice(0, 10) || "", ftp: effectiveFtp }];
+      } else if (ftpChanged) {
+        const last = points[points.length - 1];
+        const todayIso = new Date().toISOString().slice(0, 10);
+        if (last.date === todayIso) points[points.length - 1] = { ...last, ftp: effectiveFtp };
+        else points.push({ date: todayIso, ftp: effectiveFtp });
+      }
 
-      const W = 540;
-      const H = 195;
-      const padL = 44;
-      const padR = 20;
-      const padT = 18;
-      const padB = 34;
-      const plotW = W - padL - padR;
-      const plotH = H - padT - padB;
-
+      const W = 540, H = 195, padL = 44, padR = 20, padT = 18, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
       const vals = points.map((p) => p.ftp);
       const minV = Math.max(80, Math.min(...vals) - 15);
       const maxV = Math.max(...vals) + 15;
       const span = Math.max(10, maxV - minV);
-
       const yFor = (v) => padT + ((maxV - v) / span) * plotH;
-      const xFor = (i) =>
-        points.length === 1 ? padL + plotW / 2 : padL + (i / (points.length - 1)) * plotW;
+      const xFor = (i) => points.length === 1 ? padL + plotW / 2 : padL + (i / (points.length - 1)) * plotW;
 
-      const gridTicks = [minV, Math.round((minV + maxV) / 2), maxV];
-      const gridSvg = gridTicks
-        .map((tick) => {
-          const y = yFor(tick);
-          return `
-            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--grid)" stroke-dasharray="3 4" stroke-width="1" />
-            <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)" class="mono">${tick}</text>
-          `;
-        })
-        .join("");
+      const gridSvg = [minV, Math.round((minV + maxV) / 2), maxV].map((tick) => {
+        const y = yFor(tick);
+        return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--grid)" stroke-dasharray="3 4" stroke-width="1" />
+                <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)" class="mono">${tick}</text>`;
+      }).join("");
 
       const coords = points.map((p, i) => ({ x: xFor(i), y: yFor(p.ftp), ...p }));
-      let lineSvg = "";
-      let areaSvg = "";
-
+      let lineSvg = "", areaSvg = "";
       if (coords.length >= 2) {
         const lineD = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
-        const areaD = `${lineD} L${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
-        areaSvg = `<path d="${areaD}" fill="url(#ftpGrad)" />`;
+        areaSvg = `<path d="${lineD} L${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z" fill="url(#ftpGrad)" />`;
         lineSvg = `<path d="${lineD}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
       } else {
         const c = coords[0];
         lineSvg = `<line x1="${padL}" y1="${c.y.toFixed(1)}" x2="${W - padR}" y2="${c.y.toFixed(1)}" stroke="var(--accent)" stroke-opacity="0.35" stroke-dasharray="5 5" stroke-width="2" />`;
       }
+      const step = coords.length > 1 ? Math.max(1, Math.floor((coords.length - 1) / 5)) : 1;
+      const dotsAndLabels = coords.map((c, i) => {
+        const showLabel = coords.length === 1 || i === 0 || i === coords.length - 1 || i % step === 0;
+        return `<circle class="ftp-dot" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${coords.length === 1 ? 7 : 5}" fill="var(--accent)" stroke="var(--surface)" stroke-width="2.5" data-ftp="${c.ftp}" data-date="${esc(formatShortDate(c.date))}" />
+          ${coords.length === 1 ? `<text x="${c.x.toFixed(1)}" y="${(c.y - 14).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)" class="mono">${c.ftp} W</text>` : ""}
+          ${showLabel ? `<text x="${c.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)" class="mono">${esc(formatShortDate(c.date))}</text>` : ""}`;
+      }).join("");
 
-      const maxLabels = Math.min(coords.length, 6);
-      const step = coords.length > 1 ? Math.max(1, Math.floor((coords.length - 1) / Math.max(1, maxLabels - 1))) : 1;
-      const dotsAndLabels = coords
-        .map((c, i) => {
-          const showLabel = coords.length === 1 || i === 0 || i === coords.length - 1 || i % step === 0;
-          return `
-            <circle class="ftp-dot" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${coords.length === 1 ? 7 : 5}" fill="var(--accent)" stroke="var(--surface)" stroke-width="2.5" data-ftp="${c.ftp}" data-date="${esc(formatShortDate(c.date))}" />
-            ${coords.length === 1 ? `<text x="${c.x.toFixed(1)}" y="${(c.y - 14).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)" class="mono">${c.ftp} W</text>` : ""}
-            ${showLabel ? `<text x="${c.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)" class="mono">${esc(formatShortDate(c.date))}</text>` : ""}
-          `;
-        })
-        .join("");
-
-      return `
-        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graf vývoje FTP">
-          <defs>
-            <linearGradient id="ftpGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.22" />
-              <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.01" />
-            </linearGradient>
-          </defs>
-          ${gridSvg}
-          ${areaSvg}
-          ${lineSvg}
-          ${dotsAndLabels}
-        </svg>
-      `;
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graf vývoje FTP">
+        <defs><linearGradient id="ftpGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.22" /><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.01" /></linearGradient></defs>
+        ${gridSvg}${areaSvg}${lineSvg}${dotsAndLabels}
+      </svg>`;
     }
 
-    function render() {
-      const plan = state.rawPlan;
-      if (!plan) return;
+    function buildHrvChartSvg(hrv) {
+      if (!hrv || hrv.entries.length === 0) return "";
+      const data = hrv.entries.slice(-28);
+      const W = 540, H = 165, padL = 36, padR = 14, padT = 14, padB = 26;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const vals = data.map((d) => d.val);
+      const lowB = hrv.baseLow ?? Math.min(...vals);
+      const highB = hrv.baseHigh ?? Math.max(...vals);
+      const minV = Math.max(15, Math.min(...vals, lowB) - 6);
+      const maxV = Math.max(...vals, highB) + 6;
+      const span = Math.max(10, maxV - minV);
+      const yFor = (v) => padT + ((maxV - v) / span) * plotH;
+      const slotW = plotW / data.length;
+      const barW = Math.max(5, Math.min(20, slotW * 0.58));
 
-      const phase = plan.currentPhase || (plan.phase && (plan.phase.name || plan.phase)) || "Báze";
-      document.getElementById("headerPhase").textContent = phase;
+      const bandSvg = hrv.baseLow !== null && hrv.baseHigh !== null
+        ? `<rect x="${padL}" y="${yFor(hrv.baseHigh)}" width="${plotW}" height="${Math.max(4, yFor(hrv.baseLow) - yFor(hrv.baseHigh))}" rx="4" fill="var(--ok)" fill-opacity="0.13" />`
+        : "";
+      const bars = data.map((d, i) => {
+        const x = padL + i * slotW + (slotW - barW) / 2;
+        const y = yFor(d.val);
+        const h = Math.max(4, padT + plotH - y);
+        const color = hrv.baseLow !== null && d.val < hrv.baseLow
+          ? "#DC2626"
+          : hrv.baseHigh !== null && d.val > hrv.baseHigh + 4
+          ? "#D97706"
+          : i === data.length - 1 ? "var(--accent)" : "var(--ok)";
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3, barW / 2)}" fill="${color}"><title>${esc(formatShortDate(d.date))}: ${d.val} ms</title></rect>`;
+      }).join("");
+
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graf vývoje HRV">
+        <line x1="${padL}" y1="${yFor(maxV - 3)}" x2="${W - padR}" y2="${yFor(maxV - 3)}" stroke="var(--grid)" stroke-dasharray="3 4" />
+        <text x="${padL - 6}" y="${padT + 8}" text-anchor="end" font-size="10" fill="var(--muted)" class="mono">${Math.round(maxV - 3)}</text>
+        <text x="${padL - 6}" y="${padT + plotH}" text-anchor="end" font-size="10" fill="var(--muted)" class="mono">${Math.round(minV + 3)}</text>
+        ${bandSvg}${bars}
+        <text x="${padL}" y="${H - 7}" font-size="10" fill="var(--muted)" class="mono">${esc(formatShortDate(data[0].date))}</text>
+        <text x="${W - padR}" y="${H - 7}" text-anchor="end" font-size="10" fill="var(--muted)" class="mono">${esc(formatShortDate(data[data.length - 1].date))}</text>
+      </svg>`;
+    }
+
+    function renderDashboard(plan, fallbackNotice) {
+      const phaseObj = computePhaseFromGoal(state.goal, plan.currentPhase || "Báze");
+      const effectiveFtp = getEffectiveFtp();
+      const planFtp = getPlanFtp();
+      const ftpChanged = effectiveFtp !== planFtp;
+      const ftpScale = getFtpScale();
 
       const score = Math.max(0, Math.min(100, Math.round(Number(plan.readiness?.score) || 0)));
       const st = statusMeta(plan.readiness?.status, score);
       const coachNote = plan.readiness?.coachNote || "Bez poznámky trenéra.";
-      const ftp = Math.round(Number(plan.ftp) || Number(plan.ftpHistory?.[plan.ftpHistory.length - 1]?.ftp) || 0);
-
       const history = Array.isArray(plan.ftpHistory) ? plan.ftpHistory : [];
-      const delta = history.length >= 2 ? Math.round(history[history.length - 1].ftp - history[0].ftp) : 0;
+      const delta = history.length >= 2 ? Math.round(effectiveFtp - history[0].ftp) : 0;
 
-      const ringR = 38;
-      const ringC = 2 * Math.PI * ringR;
-      const ringOffset = ringC * (1 - score / 100);
-
+      const ringR = 38, ringC = 2 * Math.PI * ringR, ringOffset = ringC * (1 - score / 100);
       const effectiveDays = state.days.map((d, idx) =>
-        idx === 0 ? applyFatigueToDay(d, state.fatigue, ftp) : { ...d, _adaptedLabel: null }
+        applyFatigueAndFtp(d, state.fatigue, ftpScale, effectiveFtp, idx === 0)
       );
       const totalWeekMin = effectiveDays.reduce((sum, d) => sum + (Number(d.totalMinutes) || 0), 0);
       const selectedDay = effectiveDays[state.selectedIndex] || effectiveDays[0];
       const selectedSlot = state.slots[state.selectedIndex] || { date: "", dayName: "" };
       const fInfo = fatigueInfo(state.fatigue);
 
-      const resetBtn = document.getElementById("resetLocalBtn");
-      resetBtn.hidden = !state.hasLocalChanges;
-
-      const genTime = plan.generatedAt
-        ? new Date(plan.generatedAt).toLocaleString("cs-CZ", { dateStyle: "short", timeStyle: "short" })
-        : "—";
-      document.getElementById("footerMeta").textContent = state.isFallback
-        ? `Ukázková data (./plan.json nenalezen) · ${genTime}`
-        : `Načteno ze souboru ./plan.json · ${genTime}`;
-
-      const fallbackNotice = state.isFallback
-        ? `<div class="notice" role="status"><div><strong>Ukázková data:</strong> Soubor <span class="mono">./plan.json</span> zatím na serveru neexistuje. Jakmile ho nahraješ vedle <span class="mono">index.html</span>, po načtení všechna data automaticky nahradí.</div></div>`
-        : "";
-
-      const daysHtml = effectiveDays
-        .map((day, idx) => {
-          const slot = state.slots[idx] || { date: day.date, dayName: day.dayName };
-          const sp = sportMeta(day.sport);
-          const isToday = idx === 0;
-          const isSel = idx === state.selectedIndex;
-          return `
-            <button
-              type="button"
-              draggable="true"
-              class="day-card ${isToday ? "today-card" : ""} ${isSel ? "selected" : ""} ${sp.key === "rest" ? "rest-card" : ""}"
-              data-day-idx="${idx}"
-              aria-pressed="${isSel ? "true" : "false"}"
-            >
-              <div class="day-main">
-                <div class="day-label">
-                  <span>${isToday ? "Dnes · " : ""}${esc(slot.dayName)}</span>
-                </div>
-                <div class="day-date mono">${esc(formatShortDate(slot.date))}</div>
-                <div class="day-sport ${sp.cls}" style="margin-top:6px;">${esc(sp.label)}</div>
-                <div class="day-title">${esc(day.title || sp.label)}</div>
-                ${day._adaptedLabel ? `<span class="adapted-tag">${esc(day._adaptedLabel)}</span>` : ""}
-              </div>
-              <div class="day-right">
-                <div class="day-meta mono">${sp.key === "rest" ? "Volno" : esc(formatDuration(day.totalMinutes))}</div>
-                ${day.environment && day.environment !== "None" ? `<div class="day-date" style="margin-top:2px;">${esc(day.environment)}</div>` : ""}
-              </div>
-            </button>
-          `;
-        })
-        .join("");
+      const daysHtml = effectiveDays.map((day, idx) => {
+        const slot = state.slots[idx] || { date: day.date, dayName: day.dayName };
+        const sp = sportMeta(day.sport);
+        return `
+          <button type="button" draggable="true"
+            class="day-card ${idx === 0 ? "today-card" : ""} ${idx === state.selectedIndex ? "selected" : ""} ${sp.key === "rest" ? "rest-card" : ""}"
+            data-day-idx="${idx}" aria-pressed="${idx === state.selectedIndex ? "true" : "false"}">
+            <div class="day-main">
+              <div class="day-label"><span>${idx === 0 ? "Dnes · " : ""}${esc(slot.dayName)}</span></div>
+              <div class="day-date mono">${esc(formatShortDate(slot.date))}</div>
+              <div class="day-sport ${sp.cls}" style="margin-top:6px;">${esc(sp.label)}</div>
+              <div class="day-title">${esc(day.title || sp.label)}</div>
+              ${day._adaptedLabel ? `<span class="adapted-tag">${esc(day._adaptedLabel)}</span>` : ""}
+            </div>
+            <div class="day-right">
+              <div class="day-meta mono">${sp.key === "rest" ? "Volno" : esc(formatDuration(day.totalMinutes))}</div>
+              ${day.environment && day.environment !== "None" ? `<div class="day-date" style="margin-top:2px;">${esc(day.environment)}</div>` : ""}
+            </div>
+          </button>`;
+      }).join("");
 
       const selectedSp = selectedDay ? sportMeta(selectedDay.sport) : null;
       const intervals = Array.isArray(selectedDay?.intervals) ? selectedDay.intervals : [];
       const exercises = Array.isArray(selectedDay?.exercises) ? selectedDay.exercises : [];
-
       let detailContentHtml = "";
       if (selectedDay) {
         if (intervals.length > 0) {
-          detailContentHtml = `
-            <ul class="detail-list">
-              ${intervals
-                .map((iv) => {
-                  const hasWatts = typeof iv.watts === "number" && Number.isFinite(iv.watts);
-                  return `
-                    <li class="detail-item">
-                      <div>
-                        <div class="item-name">${esc(iv.name || "Úsek")}</div>
-                        <div class="item-sub mono">${esc(formatDuration(iv.durationMin))}${iv.targetHR ? ` · Tep: ${esc(iv.targetHR)}` : ""}</div>
-                      </div>
-                      <div class="item-metrics">
-                        ${iv.zone ? `<span class="zone-badge mono">${esc(iv.zone)}</span>` : ""}
-                        ${hasWatts ? `<span class="watts-badge mono">${Math.round(iv.watts)} W</span>` : `<span class="zone-badge">Podle tepu</span>`}
-                      </div>
-                    </li>
-                  `;
-                })
-                .join("")}
-            </ul>
-          `;
+          detailContentHtml = `<ul class="detail-list">${intervals.map((iv) => {
+            const hasW = typeof iv.watts === "number" && Number.isFinite(iv.watts);
+            return `<li class="detail-item">
+              <div><div class="item-name">${esc(iv.name || "Úsek")}</div>
+              <div class="item-sub mono">${esc(formatDuration(iv.durationMin))}${iv.targetHR ? ` · Tep: ${esc(iv.targetHR)}` : ""}</div></div>
+              <div class="item-metrics">
+                ${iv.zone ? `<span class="zone-badge mono">${esc(iv.zone)}</span>` : ""}
+                ${hasW ? `<span class="watts-badge mono">${Math.round(iv.watts)} W</span>` : `<span class="zone-badge">Podle tepu</span>`}
+              </div></li>`;
+          }).join("")}</ul>`;
         } else if (exercises.length > 0) {
-          detailContentHtml = `
-            <ul class="detail-list">
-              ${exercises
-                .map(
-                  (ex) => `
-                  <li class="detail-item">
-                    <div>
-                      <div class="item-name">${esc(ex.exercise || ex.name || "Cvik")}</div>
-                      ${ex.bodyPart ? `<div class="item-sub">${esc(ex.bodyPart)}</div>` : ""}
-                    </div>
-                    <div class="item-metrics">
-                      <span class="watts-badge mono">${esc(ex.sets)} × ${esc(ex.reps)}</span>
-                    </div>
-                  </li>
-                `
-                )
-                .join("")}
-            </ul>
-          `;
+          detailContentHtml = `<ul class="detail-list">${exercises.map((ex) => `<li class="detail-item">
+            <div><div class="item-name">${esc(ex.exercise || ex.name || "Cvik")}</div>
+            ${ex.bodyPart ? `<div class="item-sub">${esc(ex.bodyPart)}</div>` : ""}</div>
+            <div class="item-metrics"><span class="watts-badge mono">${esc(ex.sets)} × ${esc(ex.reps)}</span></div>
+          </li>`).join("")}</ul>`;
         } else {
-          detailContentHtml = `<div class="empty-msg">${selectedSp?.key === "rest" ? "Den úplného volna — prostor pro regeneraci a kvalitní spánek." : "Pro tento den nejsou v plánu uvedeny žádné podrobné intervaly ani cviky."}</div>`;
+          detailContentHtml = `<div class="empty-msg">${selectedSp?.key === "rest" ? "Den úplného volna — prostor pro regeneraci a kvalitní spánek." : "Pro tento den nejsou uvedeny intervaly ani cviky."}</div>`;
         }
       }
 
-      const movePickerHtml = state.moveOpen
-        ? `
-          <div class="move-picker">
-            <div class="move-picker-label">Přesunout „${esc(selectedDay?.title || "")}“ na den:</div>
-            <div class="move-grid">
-              ${state.slots
-                .map(
-                  (slot, idx) => `
-                  <button type="button" class="move-slot" data-move-to="${idx}" ${idx === state.selectedIndex ? "disabled" : ""}>
-                    <div>${idx === 0 ? "Dnes" : esc(slot.dayName)}</div>
-                    <div class="mono" style="font-size:10px;opacity:0.8;">${esc(formatShortDate(slot.date))}</div>
-                  </button>
-                `
-                )
-                .join("")}
-            </div>
-          </div>
-        `
-        : "";
+      const movePickerHtml = state.moveOpen ? `<div class="move-picker">
+        <div class="move-picker-label">Přesunout „${esc(selectedDay?.title || "")}“ na den:</div>
+        <div class="move-grid">${state.slots.map((slot, idx) => `
+          <button type="button" class="move-slot" data-move-to="${idx}" ${idx === state.selectedIndex ? "disabled" : ""}>
+            <div>${idx === 0 ? "Dnes" : esc(slot.dayName)}</div>
+            <div class="mono" style="font-size:10px;opacity:0.8;">${esc(formatShortDate(slot.date))}</div>
+          </button>`).join("")}</div></div>` : "";
 
-      const fatigueButtonsHtml = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-        .map((n) => {
-          let cls = "f-btn mono";
-          if (state.fatigue === n) {
-            cls += n >= 8 ? " active-danger" : n >= 4 ? " active-warn" : " active-ok";
-          }
-          return `<button type="button" class="${cls}" data-fatigue="${n}" aria-pressed="${state.fatigue === n ? "true" : "false"}">${n}</button>`;
-        })
-        .join("");
+      const fatigueButtonsHtml = [1,2,3,4,5,6,7,8,9,10].map((n) => {
+        let cls = "f-btn mono";
+        if (state.fatigue === n) cls += n >= 8 ? " active-danger" : n >= 4 ? " active-warn" : " active-ok";
+        return `<button type="button" class="${cls}" data-fatigue="${n}" aria-pressed="${state.fatigue === n ? "true" : "false"}">${n}</button>`;
+      }).join("");
 
-      const appEl = document.getElementById("app");
-      appEl.innerHTML = `
+      return `
         ${fallbackNotice}
-
         <section class="top-grid">
           <div class="card">
             <div class="phase-row">
-              <span class="chip">Fáze: ${esc(phase)}</span>
+              <span class="chip">Fáze: ${esc(phaseObj.name)}</span>
               <span class="chip ${st.chip}">${esc(st.label)}</span>
+              ${phaseObj.weeksLeft !== null ? `<span class="chip chip-neutral mono">${phaseObj.weeksLeft > 0 ? `${phaseObj.weeksLeft} t. do závodu` : "Závodní týden"}</span>` : ""}
             </div>
-
             <div class="readiness-body">
               <div class="ring-wrap" aria-label="Skóre připravenosti ${score} ze 100">
                 <svg viewBox="0 0 92 92">
                   <circle cx="46" cy="46" r="${ringR}" fill="none" stroke="var(--surface-alt)" stroke-width="8" />
                   <circle cx="46" cy="46" r="${ringR}" fill="none" stroke="${st.color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${ringC.toFixed(1)}" stroke-dashoffset="${ringOffset.toFixed(1)}" />
                 </svg>
-                <div class="ring-val">
-                  <span class="ring-num mono">${score}</span>
-                  <span class="ring-sub">z 100</span>
-                </div>
+                <div class="ring-val"><span class="ring-num mono">${score}</span><span class="ring-sub">z 100</span></div>
               </div>
-
               <div class="readiness-meta">
                 <h2 class="readiness-title">Připravenost</h2>
-                <div class="readiness-ftp">Aktuální FTP: <strong class="mono">${ftp > 0 ? `${ftp} W` : "—"}</strong></div>
+                <div class="readiness-ftp">Aktuální FTP: <strong class="mono">${effectiveFtp} W</strong>${ftpChanged ? ` <span class="chip chip-neutral" style="padding:2px 7px;font-size:10.5px;">přepočteno</span>` : ""}</div>
+                ${phaseObj.focus ? `<div class="readiness-ftp" style="margin-top:4px;">Zaměření: <strong>${esc(phaseObj.focus)}</strong></div>` : ""}
               </div>
             </div>
-
             <div class="coach-box">
               <div class="coach-label">Poznámka trenéra</div>
               <div>${esc(coachNote)}</div>
@@ -1318,11 +1203,11 @@
               <span class="mono">${history.length} ${history.length === 1 ? "záznam" : history.length < 5 ? "záznamy" : "záznamů"}</span>
             </div>
             <div class="chart-header">
-              <div class="chart-value mono">${ftp > 0 ? `${ftp} W` : "—"}</div>
+              <div class="chart-value mono">${effectiveFtp} W</div>
               ${delta !== 0 ? `<div class="chart-delta mono" style="color:${delta > 0 ? "var(--ok)" : "var(--warn)"};">${delta > 0 ? `+${delta}` : delta} W</div>` : ""}
             </div>
             <div class="chart-stage" id="chartStage">
-              ${buildFtpChartSvg(history, ftp)}
+              ${buildFtpChartSvg(history, effectiveFtp, ftpChanged)}
               <div class="chart-tooltip mono" id="ftpTooltip"></div>
             </div>
           </div>
@@ -1330,17 +1215,13 @@
 
         <section class="card" aria-label="Ranní subjektivní pocit únavy">
           <div class="fatigue-header">
-            <h2 class="fatigue-title">Ranní subjektivní pocit únavy (1–10)</h2>
+            <h2 class="section-title">Ranní subjektivní pocit únavy (1–10)</h2>
             <span class="chip ${state.fatigue === null ? "chip-neutral" : state.fatigue >= 8 ? "chip-danger" : state.fatigue >= 4 ? "chip-warn" : "chip-ok"}">
               ${state.fatigue === null ? "Nezadáno" : `${state.fatigue}/10 · ${esc(fInfo.label)}`}
             </span>
           </div>
           <div class="fatigue-grid">${fatigueButtonsHtml}</div>
-          <div class="fatigue-scale-labels">
-            <span>1 · svěží</span>
-            <span>5 · mírná únava</span>
-            <span>10 · totální vyčerpání</span>
-          </div>
+          <div class="fatigue-scale-labels"><span>1 · svěží</span><span>5 · mírná únava</span><span>10 · totální vyčerpání</span></div>
           <div class="fatigue-impact" style="${fInfo.tone}">${esc(fInfo.text)}</div>
         </section>
 
@@ -1351,37 +1232,293 @@
               <div class="week-sub mono">Celkem ${esc(formatDuration(totalWeekMin))} · Klepni pro detail, přetáhni nebo použij Přesunout</div>
             </div>
           </div>
-
           <div class="days-grid" id="daysGrid">${daysHtml}</div>
-
-          ${
-            selectedDay
-              ? `
-            <div class="detail-panel" id="detailPanel">
-              <div class="detail-top">
-                <div>
-                  <div class="eyebrow">
-                    <span>${state.selectedIndex === 0 ? "Dnes · " : ""}${esc(selectedSlot.dayName)} ${esc(formatShortDate(selectedSlot.date))}</span>
-                    <span class="${selectedSp.cls}">${esc(selectedSp.label)}</span>
-                  </div>
-                  <h3 class="detail-title">${esc(selectedDay.title || selectedSp.label)}</h3>
-                  <div class="detail-meta mono">
-                    ${selectedSp.key === "rest" ? "0 min" : esc(formatDuration(selectedDay.totalMinutes))}
-                    ${selectedDay.environment && selectedDay.environment !== "None" ? ` · ${esc(selectedDay.environment)}` : ""}
-                  </div>
+          ${selectedDay ? `<div class="detail-panel" id="detailPanel">
+            <div class="detail-top">
+              <div>
+                <div class="eyebrow">
+                  <span>${state.selectedIndex === 0 ? "Dnes · " : ""}${esc(selectedSlot.dayName)} ${esc(formatShortDate(selectedSlot.date))}</span>
+                  <span class="${selectedSp.cls}">${esc(selectedSp.label)}</span>
                 </div>
-                <button type="button" class="btn" id="toggleMoveBtn">${state.moveOpen ? "Zavřít přesun" : "Přesunout"}</button>
+                <h3 class="detail-title">${esc(selectedDay.title || selectedSp.label)}</h3>
+                <div class="detail-meta mono">${selectedSp.key === "rest" ? "0 min" : esc(formatDuration(selectedDay.totalMinutes))}${selectedDay.environment && selectedDay.environment !== "None" ? ` · ${esc(selectedDay.environment)}` : ""}</div>
               </div>
-              ${movePickerHtml}
-              ${detailContentHtml}
+              <button type="button" class="btn" id="toggleMoveBtn">${state.moveOpen ? "Zavřít přesun" : "Přesunout"}</button>
             </div>
-          `
-              : ""
-          }
-        </section>
-      `;
+            ${movePickerHtml}
+            ${detailContentHtml}
+          </div>` : ""}
+        </section>`;
+    }
 
-      // Bind day selection + drag-and-drop
+    function renderHistory(plan, fallbackNotice) {
+      const allActs = normalizeActivities(plan);
+      const ym = state.histMonth || new Date().toISOString().slice(0, 7);
+      const [y, m] = ym.split("-").map(Number);
+
+      // Monthly aggregates
+      const inMonth = allActs.filter((a) => (a.date || "").startsWith(ym));
+      const mCount = inMonth.length;
+      const mMin = inMonth.reduce((s, a) => s + a.durationMin, 0);
+      const mKm = inMonth.reduce((s, a) => s + (a.distanceKm || 0), 0);
+      const mLoad = inMonth.reduce((s, a) => s + (a.load || 0), 0);
+
+      // Calendar matrix (Mon-Sun)
+      const first = new Date(y, m - 1, 1);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const offset = (first.getDay() + 6) % 7;
+      const totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
+      const byDate = {};
+      allActs.forEach((a) => {
+        if (!a.date) return;
+        if (!byDate[a.date]) byDate[a.date] = [];
+        byDate[a.date].push(a);
+      });
+      const calCells = [];
+      for (let i = 0; i < totalCells; i++) {
+        const dt = new Date(y, m - 1, 1 - offset + i);
+        const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+        const dayActs = byDate[iso] || [];
+        calCells.push(`<button type="button" class="cal-cell ${dt.getMonth() !== m - 1 ? "out" : ""} ${state.histSelectedDate === iso ? "selected" : ""}" data-cal-date="${iso}">
+          <span class="cal-num mono">${dt.getDate()}</span>
+          <span class="cal-dots">${dayActs.slice(0, 4).map((da) => `<span class="cal-dot" style="background:${da.sport.color};"></span>`).join("")}</span>
+        </button>`);
+      }
+
+      // Filtered activity list
+      const filtered = allActs.filter((a) => {
+        if (state.histSelectedDate && a.date !== state.histSelectedDate) return false;
+        if (state.histFilter !== "all" && a.sport.key !== state.histFilter) return false;
+        return true;
+      });
+
+      const listHtml = filtered.length > 0
+        ? filtered.map((a) => `<div class="act-row">
+            <div style="min-width:0;flex:1;">
+              <div class="eyebrow" style="justify-content:flex-start;">
+                <span class="mono">${esc(formatFullDate(a.date))}</span>
+                <span>·</span>
+                <span class="${a.sport.cls}">${esc(a.sport.label)}</span>
+              </div>
+              <div class="act-title">${esc(a.title)}</div>
+              <div class="act-metrics mono">
+                <span>${esc(formatDuration(a.durationMin))}</span>
+                ${a.distanceKm !== null ? `<span>${a.distanceKm} km</span>` : ""}
+                ${a.avgWatts !== null ? `<span style="color:var(--accent);font-weight:700;">${a.avgWatts} W</span>` : ""}
+                ${a.avgHr !== null ? `<span>${a.avgHr}${a.maxHr ? `/${a.maxHr}` : ""} bpm</span>` : ""}
+              </div>
+            </div>
+            ${a.load !== null ? `<div class="act-load mono">${a.load} TSS</div>` : ""}
+          </div>`).join("")
+        : `<div class="empty-msg">${allActs.length === 0
+            ? "V souboru <span class='mono'>plan.json</span> zatím chybí pole <span class='mono'>garminHistory.activities</span>. Jakmile ho server začne exportovat, zobrazí se zde všechny skutečné dokončené aktivity."
+            : "Pro zvolený filtr nebo datum nebyly nalezeny žádné aktivity."}</div>`;
+
+      const filters = [["all","Vše"],["cycling","Cyklistika"],["running","Běh"],["strength","Síla"],["other","Ostatní"]];
+
+      return `
+        ${fallbackNotice}
+        <section class="stats-strip">
+          <div class="stat-tile"><div class="stat-label">Aktivit (${esc(formatMonthTitle(ym).split(" ")[0])})</div><div class="stat-val mono">${mCount}</div></div>
+          <div class="stat-tile"><div class="stat-label">Celkový čas</div><div class="stat-val mono">${esc(formatDuration(mMin))}</div></div>
+          <div class="stat-tile"><div class="stat-label">Vzdálenost</div><div class="stat-val mono">${mKm.toFixed(1)} km</div></div>
+          <div class="stat-tile"><div class="stat-label">Zátěž</div><div class="stat-val mono">${mLoad > 0 ? `${mLoad} TSS` : "—"}</div></div>
+        </section>
+
+        <section class="card">
+          <div class="cal-head">
+            <button type="button" class="btn btn-ghost-icon" id="calPrevBtn" aria-label="Předchozí měsíc">‹</button>
+            <div class="cal-title">${esc(formatMonthTitle(ym))}</div>
+            <button type="button" class="btn btn-ghost-icon" id="calNextBtn" aria-label="Další měsíc">›</button>
+          </div>
+          <div class="cal-grid">
+            ${["Po","Út","St","Čt","Pá","So","Ne"].map((w) => `<div class="cal-wd">${w}</div>`).join("")}
+            ${calCells.join("")}
+          </div>
+          ${state.histSelectedDate ? `<div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span class="chip mono">Vybraný den: ${esc(formatFullDate(state.histSelectedDate))}</span>
+            <button type="button" class="link-btn" id="clearCalDateBtn">Zobrazit všechny dny</button>
+          </div>` : ""}
+        </section>
+
+        <section class="card">
+          <div class="week-header">
+            <h2 class="section-title">Dokončené aktivity (${filtered.length})</h2>
+            <div class="filter-row">
+              ${filters.map(([k, lbl]) => `<button type="button" class="filter-btn ${state.histFilter === k ? "active" : ""}" data-hist-filter="${k}">${lbl}</button>`).join("")}
+            </div>
+          </div>
+          ${listHtml}
+        </section>`;
+    }
+
+    function renderAnalytics(plan, fallbackNotice) {
+      const gh = plan.garminHistory || {};
+      const hrv = normalizeHrv(gh.hrv);
+      const sl = gh.latestSleep || null;
+      const dl = gh.latestDaily || null;
+      const planFtp = getPlanFtp();
+      const effFtp = getEffectiveFtp();
+      const phaseObj = computePhaseFromGoal(state.goal, plan.currentPhase || "Báze");
+
+      // Sleep normalization (seconds or minutes/hours)
+      let sleepHtml = `<div class="empty-msg">V <span class="mono">plan.json</span> zatím není objekt <span class="mono">garminHistory.latestSleep</span>.</div>`;
+      if (sl && typeof sl === "object") {
+        const toMin = (v) => v === undefined || v === null ? null : (Number(v) > 600 ? Math.round(Number(v) / 60) : Math.round(Number(v)));
+        const totalMin = sl.sleepHours !== undefined ? Math.round(Number(sl.sleepHours) * 60)
+          : sl.durationMin !== undefined ? Math.round(Number(sl.durationMin))
+          : toMin(sl.sleepTimeSeconds ?? sl.totalSleepSec ?? sl.duration);
+        const deepMin = sl.deepMin ?? toMin(sl.deepSleepSeconds ?? sl.deepSec);
+        const remMin = sl.remMin ?? toMin(sl.remSleepSeconds ?? sl.remSec);
+        const lightMin = sl.lightMin ?? toMin(sl.lightSleepSeconds ?? sl.lightSec);
+        const awakeMin = sl.awakeMin ?? toMin(sl.awakeSleepSeconds ?? sl.awakeSec);
+        const sleepScore = sl.score ?? sl.sleepScore ?? sl.quality ?? sl.overallScore ?? null;
+        const avgHr = sl.avgHr ?? sl.averageHR ?? sl.lowestHr ?? null;
+        const avgHrv = sl.avgHrv ?? sl.hrv ?? sl.overnightHrv ?? null;
+        const segSum = (deepMin || 0) + (remMin || 0) + (lightMin || 0) + (awakeMin || 0);
+        const barHtml = segSum > 0 ? `<div class="sleep-bar">
+          ${deepMin ? `<div class="sleep-seg-deep" style="width:${(deepMin / segSum * 100).toFixed(1)}%" title="Hluboký: ${formatDuration(deepMin)}"></div>` : ""}
+          ${remMin ? `<div class="sleep-seg-rem" style="width:${(remMin / segSum * 100).toFixed(1)}%" title="REM: ${formatDuration(remMin)}"></div>` : ""}
+          ${lightMin ? `<div class="sleep-seg-light" style="width:${(lightMin / segSum * 100).toFixed(1)}%" title="Lehký: ${formatDuration(lightMin)}"></div>` : ""}
+          ${awakeMin ? `<div class="sleep-seg-awake" style="width:${(awakeMin / segSum * 100).toFixed(1)}%" title="Bdění: ${formatDuration(awakeMin)}"></div>` : ""}
+        </div>` : "";
+        sleepHtml = `
+          <div class="eyebrow">
+            <span>${sl.date || sl.calendarDate ? esc(formatFullDate(sl.date || sl.calendarDate)) : "Poslední noc"}</span>
+            ${sleepScore !== null ? `<span class="chip chip-ok mono">Skóre ${esc(sleepScore)}</span>` : ""}
+          </div>
+          <div class="chart-value mono" style="margin-top:8px;">${totalMin ? esc(formatDuration(totalMin)) : "—"}</div>
+          ${barHtml}
+          <div class="kv-grid">
+            ${deepMin !== null ? `<div class="kv-box"><div class="kv-k">Hluboký</div><div class="kv-v mono">${esc(formatDuration(deepMin))}</div></div>` : ""}
+            ${remMin !== null ? `<div class="kv-box"><div class="kv-k">REM</div><div class="kv-v mono">${esc(formatDuration(remMin))}</div></div>` : ""}
+            ${lightMin !== null ? `<div class="kv-box"><div class="kv-k">Lehký</div><div class="kv-v mono">${esc(formatDuration(lightMin))}</div></div>` : ""}
+            ${awakeMin !== null ? `<div class="kv-box"><div class="kv-k">Bdění</div><div class="kv-v mono">${esc(formatDuration(awakeMin))}</div></div>` : ""}
+            ${avgHr !== null ? `<div class="kv-box"><div class="kv-k">Tep ve spánku</div><div class="kv-v mono">${Math.round(Number(avgHr))} bpm</div></div>` : ""}
+            ${avgHrv !== null ? `<div class="kv-box"><div class="kv-k">Noční HRV</div><div class="kv-v mono">${Math.round(Number(avgHrv))} ms</div></div>` : ""}
+          </div>`;
+      }
+
+      // Daily summary normalization
+      let dailyHtml = `<div class="empty-msg">V <span class="mono">plan.json</span> zatím není objekt <span class="mono">garminHistory.latestDaily</span>.</div>`;
+      if (dl && typeof dl === "object") {
+        const kv = [
+          ["Kroky", dl.steps ?? dl.totalSteps, (v) => Number(v).toLocaleString("cs-CZ")],
+          ["Body Battery", dl.bodyBattery ?? dl.bodyBatteryMostRecentValue ?? dl.battery, (v) => `${Math.round(Number(v))} / 100`],
+          ["Klidový tep", dl.rhr ?? dl.restingHeartRate ?? dl.restingHr, (v) => `${Math.round(Number(v))} bpm`],
+          ["Průměrný stres", dl.avgStress ?? dl.averageStressLevel ?? dl.stress, (v) => `${Math.round(Number(v))}`],
+          ["Aktivní kalorie", dl.activeCalories ?? dl.activeKilocalories ?? dl.calories, (v) => `${Math.round(Number(v))} kcal`],
+          ["Regenerace", dl.recoveryHours ?? dl.recoveryTimeHours, (v) => `${Number(v)} h`],
+          ["VO2 max", dl.vo2Max ?? dl.cyclingVo2Max, (v) => `${Number(v)}`],
+          ["Intenzivní min.", dl.intensityMinutes ?? dl.moderateIntensityMinutes, (v) => `${Math.round(Number(v))} min`],
+        ].filter(([, val]) => val !== undefined && val !== null && Number.isFinite(Number(val)));
+
+        dailyHtml = kv.length > 0
+          ? `<div class="eyebrow"><span>${dl.date || dl.calendarDate ? esc(formatFullDate(dl.date || dl.calendarDate)) : "Dnešní souhrn"}</span></div>
+             <div class="kv-grid">${kv.map(([k, v, fmt]) => `<div class="kv-box"><div class="kv-k">${k}</div><div class="kv-v mono">${esc(fmt(v))}</div></div>`).join("")}</div>`
+          : `<div class="empty-msg">Objekt <span class="mono">latestDaily</span> neobsahuje žádné známé denní metriky.</div>`;
+      }
+
+      // HRV section
+      const hrvHtml = hrv
+        ? `<div class="eyebrow">
+             <span>${hrv.status ? esc(String(hrv.status)) : "HRV trend"}</span>
+             ${hrv.baseLow !== null && hrv.baseHigh !== null ? `<span class="mono">Pásmo ${Math.round(hrv.baseLow)}–${Math.round(hrv.baseHigh)} ms</span>` : ""}
+           </div>
+           <div class="kv-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;">
+             <div class="kv-box"><div class="kv-k">7denní průměr</div><div class="kv-v mono">${hrv.weeklyAvg !== null ? `${Math.round(hrv.weeklyAvg)} ms` : "—"}</div></div>
+             <div class="kv-box"><div class="kv-k">Poslední noc</div><div class="kv-v mono">${hrv.lastNight !== null ? `${Math.round(hrv.lastNight)} ms` : "—"}</div></div>
+           </div>
+           ${hrv.entries.length > 0 ? `<div class="chart-stage" style="min-height:165px;">${buildHrvChartSvg(hrv)}</div>` : ""}`
+        : `<div class="empty-msg">V <span class="mono">plan.json</span> zatím není pole <span class="mono">garminHistory.hrv</span>.</div>`;
+
+      return `
+        ${fallbackNotice}
+        <section class="card">
+          <div class="week-header" style="margin-bottom:6px;">
+            <h2 class="section-title">Nastavení cíle a FTP</h2>
+            <span class="chip ${phaseObj.custom ? "chip-ok" : "chip-neutral"}">Fáze: ${esc(phaseObj.name)}</span>
+          </div>
+          <p class="week-sub" style="margin:0;">Ukládá se lokálně do prohlížeče (<span class="mono">localStorage</span>). Změna FTP okamžitě přepočítá cílové watty všech cyklistických intervalů v aplikaci.</p>
+          <form id="goalForm">
+            <div class="form-grid">
+              <label class="field">
+                Měsíc závodu
+                <input type="month" id="goalMonth" value="${esc(state.goal.raceMonth)}" />
+              </label>
+              <label class="field">
+                Délka závodu (hodiny)
+                <input type="number" id="goalDuration" step="0.5" min="0.5" max="24" placeholder="např. 5.5" value="${esc(state.goal.raceDurationHours)}" />
+              </label>
+              <label class="field">
+                Aktuální FTP (W)
+                <input type="number" id="goalFtp" step="1" min="80" max="600" placeholder="${planFtp}" value="${esc(state.goal.ftp || effFtp)}" />
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Uložit a přepočítat watty</button>
+              <button type="button" class="btn" id="resetGoalBtn">Obnovit z plan.json (${planFtp} W)</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2 class="section-title" style="margin-bottom:10px;">Vývoj HRV</h2>
+          ${hrvHtml}
+        </section>
+
+        <section class="two-col">
+          <div class="card">
+            <h2 class="section-title" style="margin-bottom:10px;">Poslední spánek</h2>
+            ${sleepHtml}
+          </div>
+          <div class="card">
+            <h2 class="section-title" style="margin-bottom:10px;">Denní souhrn</h2>
+            ${dailyHtml}
+          </div>
+        </section>`;
+    }
+
+    function render() {
+      const plan = state.rawPlan;
+      if (!plan) return;
+      const phaseObj = computePhaseFromGoal(state.goal, plan.currentPhase || "Báze");
+      document.getElementById("headerPhase").textContent = phaseObj.name;
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const active = btn.getAttribute("data-tab") === state.activeTab;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+
+      updateHasLocalChanges();
+      document.getElementById("resetLocalBtn").hidden = !state.hasLocalChanges;
+
+      const genTime = plan.generatedAt
+        ? new Date(plan.generatedAt).toLocaleString("cs-CZ", { dateStyle: "short", timeStyle: "short" })
+        : "—";
+      document.getElementById("footerMeta").textContent = state.isFallback
+        ? `Ukázková data (./plan.json nenalezen) · ${genTime}`
+        : `Načteno ze souboru ./plan.json · ${genTime}`;
+
+      const fallbackNotice = state.isFallback
+        ? `<div class="notice" role="status"><div><strong>Ukázková data:</strong> Soubor <span class="mono">./plan.json</span> zatím na serveru neexistuje. Jakmile ho nahraješ vedle <span class="mono">index.html</span>, po načtení všechna data automaticky nahradí.</div></div>`
+        : "";
+
+      const appEl = document.getElementById("app");
+      if (state.activeTab === "history") {
+        appEl.innerHTML = renderHistory(plan, fallbackNotice);
+        bindHistoryEvents();
+      } else if (state.activeTab === "analytics") {
+        appEl.innerHTML = renderAnalytics(plan, fallbackNotice);
+        bindAnalyticsEvents();
+      } else {
+        appEl.innerHTML = renderDashboard(plan, fallbackNotice);
+        bindDashboardEvents();
+      }
+    }
+
+    function bindDashboardEvents() {
       document.querySelectorAll(".day-card").forEach((card) => {
         const idx = Number(card.getAttribute("data-day-idx"));
         card.addEventListener("click", () => {
@@ -1404,9 +1541,7 @@
         card.addEventListener("drop", (e) => {
           e.preventDefault();
           card.classList.remove("drag-over");
-          if (state.dragIndex !== null && state.dragIndex !== idx) {
-            swapDays(state.dragIndex, idx);
-          }
+          if (state.dragIndex !== null && state.dragIndex !== idx) swapDays(state.dragIndex, idx);
           state.dragIndex = null;
         });
         card.addEventListener("dragend", () => {
@@ -1415,19 +1550,12 @@
         });
       });
 
-      // Bind move toggle and destination buttons
       document.getElementById("toggleMoveBtn")?.addEventListener("click", () => {
-        state.moveOpen = !state.moveOpen;
-        render();
+        state.moveOpen = !state.moveOpen; render();
       });
       document.querySelectorAll("[data-move-to]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const toIdx = Number(btn.getAttribute("data-move-to"));
-          swapDays(state.selectedIndex, toIdx);
-        });
+        btn.addEventListener("click", () => swapDays(state.selectedIndex, Number(btn.getAttribute("data-move-to"))));
       });
-
-      // Bind morning fatigue buttons (1-10)
       document.querySelectorAll("[data-fatigue]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const val = Number(btn.getAttribute("data-fatigue"));
@@ -1437,7 +1565,6 @@
         });
       });
 
-      // Bind FTP chart tooltip
       const tooltip = document.getElementById("ftpTooltip");
       const stage = document.getElementById("chartStage");
       if (tooltip && stage) {
@@ -1450,63 +1577,115 @@
             tooltip.style.top = `${rect.top - sRect.top}px`;
             tooltip.style.opacity = "1";
           };
-          const hide = () => { tooltip.style.opacity = "0"; };
           dot.addEventListener("mouseenter", show);
-          dot.addEventListener("mouseleave", hide);
+          dot.addEventListener("mouseleave", () => { tooltip.style.opacity = "0"; });
           dot.addEventListener("click", show);
         });
       }
     }
 
+    function shiftHistMonth(delta) {
+      const [y, m] = (state.histMonth || new Date().toISOString().slice(0, 7)).split("-").map(Number);
+      const dt = new Date(y, m - 1 + delta, 1);
+      state.histMonth = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+      state.histSelectedDate = "";
+      render();
+    }
+
+    function bindHistoryEvents() {
+      document.getElementById("calPrevBtn")?.addEventListener("click", () => shiftHistMonth(-1));
+      document.getElementById("calNextBtn")?.addEventListener("click", () => shiftHistMonth(1));
+      document.getElementById("clearCalDateBtn")?.addEventListener("click", () => {
+        state.histSelectedDate = ""; render();
+      });
+      document.querySelectorAll("[data-cal-date]").forEach((cell) => {
+        cell.addEventListener("click", () => {
+          const d = cell.getAttribute("data-cal-date");
+          state.histSelectedDate = state.histSelectedDate === d ? "" : d;
+          render();
+        });
+      });
+      document.querySelectorAll("[data-hist-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.histFilter = btn.getAttribute("data-hist-filter");
+          render();
+        });
+      });
+    }
+
+    function bindAnalyticsEvents() {
+      document.getElementById("goalForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const raceMonth = document.getElementById("goalMonth").value.trim();
+        const raceDurationHours = document.getElementById("goalDuration").value.trim();
+        const ftpVal = Number(document.getElementById("goalFtp").value);
+        const ftp = Number.isFinite(ftpVal) && ftpVal >= 80 && ftpVal <= 600 ? String(Math.round(ftpVal)) : "";
+        state.goal = { raceMonth, raceDurationHours, ftp };
+        saveGoalLocal(state.goal);
+        updateHasLocalChanges();
+        render();
+        showToast(ftp ? `Uloženo · watty přepočteny na FTP ${ftp} W` : "Cíl uložen do prohlížeče");
+      });
+      document.getElementById("resetGoalBtn")?.addEventListener("click", () => {
+        try { localStorage.removeItem(GOAL_KEY); } catch {}
+        state.goal = { raceMonth: "", raceDurationHours: "", ftp: "" };
+        updateHasLocalChanges();
+        render();
+        showToast("Cíl a FTP vráceny na hodnoty z plan.json");
+      });
+    }
+
     async function loadPlan() {
-      const refreshBtn = document.getElementById("refreshBtn");
-      refreshBtn.disabled = true;
-      refreshBtn.textContent = "Načítám…";
+      const btn = document.getElementById("refreshBtn");
+      btn.disabled = true; btn.textContent = "Načítám…";
       try {
         const res = await fetch(`./plan.json?t=${Date.now()}`, { cache: "no-store" });
         const ct = (res.headers.get("content-type") || "").toLowerCase();
-        if (!res.ok || ct.includes("html")) {
-          throw new Error("plan.json unavailable");
-        }
+        if (!res.ok || ct.includes("html")) throw new Error("plan.json unavailable");
         const data = await res.json();
-        if (!data || !Array.isArray(data.days)) {
-          throw new Error("Invalid plan.json shape");
-        }
+        if (!data || !Array.isArray(data.days)) throw new Error("Invalid plan.json");
         buildStateFromPlan(data, false);
       } catch {
         buildStateFromPlan(SAMPLE_PLAN, true);
       } finally {
-        refreshBtn.disabled = false;
-        refreshBtn.textContent = "Obnovit plán";
+        btn.disabled = false; btn.textContent = "Obnovit";
         render();
       }
     }
 
-    // Theme setup
     function initTheme() {
       try {
         const saved = localStorage.getItem(THEME_KEY);
-        if (saved === "dark" || saved === "light") {
-          document.documentElement.setAttribute("data-theme", saved);
-        }
+        if (saved === "dark" || saved === "light") document.documentElement.setAttribute("data-theme", saved);
       } catch {}
     }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.activeTab = btn.getAttribute("data-tab");
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
 
     document.getElementById("themeBtn").addEventListener("click", () => {
       const cur = document.documentElement.getAttribute("data-theme");
       const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const isDarkNow = cur ? cur === "dark" : prefersDark;
-      const next = isDarkNow ? "light" : "dark";
+      const next = (cur ? cur === "dark" : prefersDark) ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
       try { localStorage.setItem(THEME_KEY, next); } catch {}
     });
 
     document.getElementById("refreshBtn").addEventListener("click", loadPlan);
-
     document.getElementById("resetLocalBtn").addEventListener("click", () => {
-      try { localStorage.removeItem(OVERRIDE_KEY); } catch {}
+      try {
+        localStorage.removeItem(OVERRIDE_KEY);
+        localStorage.removeItem(GOAL_KEY);
+      } catch {}
+      state.goal = { raceMonth: "", raceDurationHours: "", ftp: "" };
       buildStateFromPlan(state.rawPlan, state.isFallback);
       render();
+      showToast("Výchozí rozvrh, únava i cíl byly obnoveny");
     });
 
     initTheme();
