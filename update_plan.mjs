@@ -12,14 +12,12 @@ const USER_GOAL = {
   preferIndoorWeekdays: true
 };
 
-const gSub = 'personal.connectapi';
-const gDom = 'garmin.com';
-const GARMIN_BASE = `https://${gSub}.${gDom}`;
-
+// 1. VÝMĚNA PERSONAL API KLÍČE ZA ACCESS TOKEN
 async function getGarminToken() {
   if (!GARMIN_API_KEY) throw new Error("Chybí GARMIN_API_KEY v GitHub Secrets.");
 
-  const res = await fetch(`${GARMIN_BASE}/personalapitoken-service/personal-api/personal-api-key/token`, {
+  const tokenUrl = 'https://garmin.com';
+  const res = await fetch(tokenUrl, {
     method: 'POST',
     headers: { 'Authorization': `ApiKey ${GARMIN_API_KEY}` }
   });
@@ -37,54 +35,69 @@ async function getGarminToken() {
   }
 }
 
-async function fetchGarminEndpoint(path, token) {
-  const res = await fetch(`${GARMIN_BASE}${path}`, {
+// Pomocná funkce pro čtení z oficiálního Garmin API (bere posledních 7 dní)
+async function fetchGarminWellness(endpoint, token, daysBack = 7) {
+  const endSec = Math.floor(Date.now() / 1000);
+  const startSec = endSec - (daysBack * 86400);
+  const url = `https://garmin.com{endpoint}?uploadStartTimeInSeconds=${startSec}&uploadEndTimeInSeconds=${endSec}`;
+
+  const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${token}` }
   });
-  return res.ok ? await res.json() : null;
+
+  if (!res.ok) {
+    console.log(`Info: Endpoint ${endpoint} vrátil stav ${res.status}`);
+    return null;
+  }
+  return await res.json();
 }
 
+// 2. STAŽENÍ REÁLNÝCH DAT Z GARMINU (Spánek, HRV, Denní souhrn, Aktivity)
 async function fetchGarminData() {
   const token = await getGarminToken();
-  const today = new Date().toISOString().split('T')[0];
-  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
 
-  const [dailySummary, sleep, hrv, activities] = await Promise.all([
-    fetchGarminEndpoint(`/usersummary-service/v2/dailysummaries?calendarDate=${today}`, token),
-    fetchGarminEndpoint(`/sleep-service/sleep/dailySleepSummariesByDate?date=${today}`, token),
-    fetchGarminEndpoint(`/hrv-service/hrv/daily/${weekAgo}/${today}`, token),
-    fetchGarminEndpoint(`/activitylist-service/activities/search/activities?start=0&limit=10`, token)
+  const [dailies, sleeps, hrvData, activities] = await Promise.all([
+    fetchGarminWellness('wellness-api/rest/dailies', token, 3),
+    fetchGarminWellness('wellness-api/rest/sleeps', token, 3),
+    fetchGarminWellness('wellness-api/rest/hrv', token, 7),
+    fetchGarminWellness('wellness-api/rest/activities', token, 7)
   ]);
 
-  return {
-    date: today,
-    dailySummary,
-    sleep,
-    hrv,
-    recentActivities: Array.isArray(activities) ? activities.map(a => ({
+  const rawData = {
+    fetchedAt: new Date().toISOString(),
+    dailies: Array.isArray(dailies) ? dailies.slice(-2) : dailies,
+    sleeps: Array.isArray(sleeps) ? sleeps.slice(-2) : sleeps,
+    hrv: Array.isArray(hrvData) ? hrvData.slice(-5) : hrvData,
+    activities: Array.isArray(activities) ? activities.map(a => ({
       name: a.activityName,
-      type: a.activityType?.typeKey,
-      date: a.startTimeLocal,
-      durationMin: Math.round((a.duration || 0) / 60),
-      avgPower: a.avgPower || null,
-      normPower: a.normPower || null,
-      avgHR: a.averageHR || null,
-      trainingLoad: a.activityTrainingLoad || null
+      type: a.activityType,
+      startTime: a.startTimeInSeconds ? new Date(a.startTimeInSeconds * 1000).toISOString() : null,
+      durationMin: Math.round((a.durationInSeconds || 0) / 60),
+      avgHR: a.averageHeartRateInBeatsPerMinute || null,
+      avgPower: a.averagePowerInWatts || null,
+      normPower: a.normalizedPowerInWatts || null
     })) : []
   };
+
+  // Vypíše do logu v GitHub Actions, co přesně z Garminu přišlo (pro kontrolu!)
+  console.log("Stažená reálná data z Garminu:", JSON.stringify(rawData, null, 2));
+  return rawData;
 }
 
+// 3. GENEROVÁNÍ PLÁNU POMOCÍ GEMINI AI
 async function generatePlanWithGemini(garminData) {
   if (!GEMINI_API_KEY) throw new Error("Chybí GEMINI_API_KEY v GitHub Secrets.");
 
   const systemPrompt = `
-Jsi elitní cyklistický a kondiční trenér. Na základě surových dat z Garmin Connect Personal API vyhodnoť stav sportovce (vlastní skóre připravenosti 0-100) a vytvoř strukturovaný tréninkový plán na 7 dní dopředu striktně ve formátu JSON.
+Jsi elitní cyklistický a kondiční trenér. Na základě reálných dat z Garmin Connect Personal API vyhodnoť stav sportovce (skóre připravenosti 0-100) a vytvoř strukturovaný tréninkový plán na 7 dní dopředu (začínající dnešním dnem ${new Date().toISOString().split('T')[0]}) striktně ve formátu JSON.
+
+DŮLEŽITÉ: V poli "coachNote" konkrétně cituj reálná čísla z přiložených Garmin dat (např. délku spánku, HRV, klidový tep nebo poslední aktivitu), aby uživatel viděl přímou vazbu na svá data. Pokud jsou některá denní data prázdná (např. hodinky se dnes ještě nesynchronizovaly), vycházej z nejnovějšího dostupného dne v datech a zmiň to.
 
 ZNALOSTNÍ DATABÁZE A KAUZALITA METRIK:
-1. VYHODNOCENÍ PŘIPRAVENOSTI (z Garmin HRV, spánku, klidového tepu a Body Battery):
-   - Pokud je HRV status UNBALANCED/LOW, klidový tep zvýšený o +5 nad normál nebo spánek výrazně narušený -> dnešní trénink nastav na STOP (volno) nebo RECOVERY (lehké vytočení Z1, max 45 min).
-   - Pokud je mírná únava (horší spánek nebo vyšší zátěž z posledních 2 dnů) -> sniž cílové watty o 7 % (ADJUST).
-   - Pokud jsou metriky v normě -> OPTIMAL (100 % plánu).
+1. VYHODNOCENÍ PŘIPRAVENOSTI:
+   - Pokud je HRV nízké/nevyvážené, klidový tep zvýšený o +5 nad normál nebo spánek narušený -> dnešní trénink nastav na STOP (volno) nebo RECOVERY (lehké vytočení Z1, max 45 min).
+   - Mírná únava -> sniž cílové watty o 7 % (ADJUST).
+   - Metriky v normě -> OPTIMAL (100 % plánu).
 2. PERIODIZACE PODLE CÍLE:
    - Měsíc závodu: ${USER_GOAL.raceMonth}, délka závodu: ${USER_GOAL.raceDurationHours} hod.
    - > 12 týdnů: Báze (Z2 + maximální síla 4-6 opakování).
@@ -103,7 +116,7 @@ POŽADOVANÝ VÝSTUPNÍ FORMÁT (vrať POUZE čistý validní JSON bez markdown 
   "generatedAt": "ISO datum",
   "currentPhase": "Název fáze",
   "ftp": ${USER_GOAL.currentFtp},
-  "readiness": { "score": číslo_0_az_100, "status": "OPTIMAL|ADJUST|RECOVERY|STOP", "coachNote": "Krátké zdůvodnění dnešní úpravy podle dat z Garminu v češtině" },
+  "readiness": { "score": číslo_0_az_100, "status": "OPTIMAL|ADJUST|RECOVERY|STOP", "coachNote": "Konkrétní zdůvodnění s citací reálných čísel z Garminu" },
   "ftpHistory": [ { "date": "YYYY-MM-DD", "ftp": ${USER_GOAL.currentFtp} } ],
   "days": [
     {
@@ -124,15 +137,9 @@ POŽADOVANÝ VÝSTUPNÍ FORMÁT (vrať POUZE čistý validní JSON bez markdown 
 }
 `;
 
-  const userDataPrompt = `
-Aktuální data sportovce přímo z Garmin Connect:
-${JSON.stringify(garminData, null, 2)}
-`;
+  const userDataPrompt = `Reálná data sportovce stažená z Garmin Connect:\n${JSON.stringify(garminData, null, 2)}`;
 
-  const aiSub = 'generativelanguage';
-  const aiDom = 'googleapis.com';
-  const geminiUrl = `https://${aiSub}.${aiDom}/v1beta/models/gemini-3.5-flash-lite:generateContent`;
-
+  const geminiUrl = 'https://googleapis.com';
   const response = await fetch(geminiUrl, {
     method: 'POST',
     headers: {
@@ -155,7 +162,7 @@ ${JSON.stringify(garminData, null, 2)}
 }
 
 async function main() {
-  console.log("Stahuji data z Garmin Connect Personal API...");
+  console.log("Stahuji reálná data z Garmin Connect Personal API...");
   const garminData = await fetchGarminData();
 
   console.log("Generuji tréninkový plán pomocí Gemini AI...");
@@ -175,7 +182,7 @@ async function main() {
   }
 
   fs.writeFileSync('plan.json', JSON.stringify(newPlan, null, 2));
-  console.log("Hotovo! Soubor plan.json byl úspěšně aktualizován z Garmin dat.");
+  console.log("Hotovo! Soubor plan.json byl aktualizován na základě reálných dat.");
 }
 
 main().catch(err => {
