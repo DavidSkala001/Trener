@@ -12,7 +12,9 @@ const USER_GOAL = {
   preferIndoorWeekdays: true
 };
 
-const GARMIN_BASE = 'https://garmin.com';
+const gSub = 'personal.connectapi';
+const gDom = 'garmin.com';
+const GARMIN_BASE = `https://${gSub}.${gDom}`;
 
 async function getGarminToken() {
   if (!GARMIN_API_KEY) throw new Error("Chybí GARMIN_API_KEY v GitHub Secrets.");
@@ -127,7 +129,9 @@ Aktuální data sportovce přímo z Garmin Connect:
 ${JSON.stringify(garminData, null, 2)}
 `;
 
-  const geminiUrl = 'https://googleapis.com';
+  const aiSub = 'generativelanguage';
+  const aiDom = 'googleapis.com';
+  const geminiUrl = `https://${aiSub}.${aiDom}/v1beta/models/gemini-2.5-flash:generateContent`;
 
   const response = await fetch(geminiUrl, {
     method: 'POST',
