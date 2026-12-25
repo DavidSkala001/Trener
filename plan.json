@@ -5,7 +5,7 @@
   "readiness": {
     "score": 85,
     "status": "OPTIMAL",
-    "coachNote": "Poslední záznam HRV z 2026-12-22 vykazuje status BALANCED s průměrem 87 ms (baseline 76-112 ms). Metriky jsou plně v normě, sportovec je připraven na 100 % plánu."
+    "coachNote": "HRV status je stabilně BALANCED (poslední hodnota 87-89 ms, v optimální baseline 82-112 ms). Poslední noc průměr 87 ms s maximem 141 ms, což značí dobrou připravenost a plné zotavení. Trénink proběhne na 100 % plánu."
   },
   "ftpHistory": [
     {
@@ -26,35 +26,35 @@
           "name": "Zahřátí",
           "durationMin": 15,
           "watts": 140,
+          "targetHR": "110-125 bpm",
+          "zone": "Z1"
+        },
+        {
+          "name": "Sweet Spot blok 1",
+          "durationMin": 15,
+          "watts": 246,
+          "targetHR": "145-158 bpm",
+          "zone": "Z4"
+        },
+        {
+          "name": "Přestávka",
+          "durationMin": 5,
+          "watts": 120,
           "targetHR": "110-120 bpm",
           "zone": "Z1"
         },
         {
-          "name": "Sweet Spot interval 1",
+          "name": "Sweet Spot blok 2",
           "durationMin": 15,
-          "watts": 240,
-          "targetHR": "145-155 bpm",
-          "zone": "Z3"
-        },
-        {
-          "name": "Klusačka",
-          "durationMin": 5,
-          "watts": 130,
-          "targetHR": "110 bpm",
-          "zone": "Z1"
-        },
-        {
-          "name": "Sweet Spot interval 2",
-          "durationMin": 15,
-          "watts": 240,
-          "targetHR": "145-155 bpm",
-          "zone": "Z3"
+          "watts": 246,
+          "targetHR": "145-158 bpm",
+          "zone": "Z4"
         },
         {
           "name": "Vyjetí",
           "durationMin": 25,
-          "watts": 120,
-          "targetHR": "100-110 bpm",
+          "watts": 130,
+          "targetHR": "110-120 bpm",
           "zone": "Z1"
         }
       ],
@@ -71,21 +71,21 @@
       "exercises": [
         {
           "bodyPart": "Nohy",
-          "exercise": "Bulharské dřepy s jednoručkami",
+          "exercise": "Legpress",
           "sets": 3,
-          "reps": "10 opakování na nohu"
+          "reps": "8-10"
         },
         {
           "bodyPart": "Core",
           "exercise": "Plank",
           "sets": 3,
-          "reps": "60 sekund"
+          "reps": "60s"
         },
         {
           "bodyPart": "Zadní řetězec",
-          "exercise": "RDL s velkou činkou",
+          "exercise": "Rumunský mrtvý tah",
           "sets": 3,
-          "reps": "8 opakování"
+          "reps": "8-10"
         }
       ]
     },
@@ -93,15 +93,15 @@
       "date": "2026-12-27",
       "dayName": "Sobota",
       "sport": "Cycling",
-      "title": "Delší vytrvalostní jízda",
-      "totalMinutes": 150,
+      "title": "Dlouhá vytrvalostní jízda",
+      "totalMinutes": 180,
       "environment": "Outdoor",
       "intervals": [
         {
-          "name": "Konstantní Z2 vytrvalost",
-          "durationMin": 150,
+          "name": "Základní vytrvalost",
+          "durationMin": 180,
           "watts": 185,
-          "targetHR": "125-135 bpm",
+          "targetHR": "120-135 bpm",
           "zone": "Z2"
         }
       ],
@@ -111,15 +111,15 @@
       "date": "2026-12-28",
       "dayName": "Neděle",
       "sport": "Running",
-      "title": "Regenerační trailový výklus",
-      "totalMinutes": 40,
+      "title": "Regenerační / vytrvalostní běh",
+      "totalMinutes": 45,
       "environment": "Outdoor",
       "intervals": [
         {
-          "name": "Lehký běh v přírodě",
-          "durationMin": 40,
+          "name": "Souvislý klidný běh",
+          "durationMin": 45,
           "watts": null,
-          "targetHR": "120-130 bpm",
+          "targetHR": "125-138 bpm",
           "zone": "Z2"
         }
       ],
@@ -129,7 +129,7 @@
       "date": "2026-12-29",
       "dayName": "Pondělí",
       "sport": "Rest",
-      "title": "Celkové volno a regenerace",
+      "title": "Úplné volno a regenerace",
       "totalMinutes": 0,
       "environment": "None",
       "intervals": [],
@@ -139,43 +139,43 @@
       "date": "2026-12-30",
       "dayName": "Úterý",
       "sport": "Cycling",
-      "title": "Prahové intervaly",
-      "totalMinutes": 60,
+      "title": "Práh / Threshold intervaly",
+      "totalMinutes": 65,
       "environment": "Indoor (Rouvy)",
       "intervals": [
         {
           "name": "Zahřátí",
-          "durationMin": 10,
+          "durationMin": 15,
           "watts": 140,
-          "targetHR": "110-120 bpm",
+          "targetHR": "110-125 bpm",
           "zone": "Z1"
         },
         {
           "name": "Práh 1",
           "durationMin": 10,
-          "watts": 270,
-          "targetHR": "165-175 bpm",
+          "watts": 280,
+          "targetHR": "160-172 bpm",
           "zone": "Z4"
         },
         {
-          "name": "Klusačka",
+          "name": "Předěl",
           "durationMin": 5,
           "watts": 130,
-          "targetHR": "110 bpm",
+          "targetHR": "110-120 bpm",
           "zone": "Z1"
         },
         {
           "name": "Práh 2",
           "durationMin": 10,
-          "watts": 270,
-          "targetHR": "165-175 bpm",
+          "watts": 280,
+          "targetHR": "160-172 bpm",
           "zone": "Z4"
         },
         {
           "name": "Vyjetí",
           "durationMin": 25,
-          "watts": 120,
-          "targetHR": "100-110 bpm",
+          "watts": 130,
+          "targetHR": "110-120 bpm",
           "zone": "Z1"
         }
       ],
@@ -185,16 +185,16 @@
       "date": "2026-12-31",
       "dayName": "Středa",
       "sport": "Cycling",
-      "title": "Z2 Vytočení nohou",
+      "title": "Lehké vytočení Z1",
       "totalMinutes": 45,
       "environment": "Indoor (Rouvy)",
       "intervals": [
         {
-          "name": "Lehké Z2 točení",
+          "name": "Klidné točení",
           "durationMin": 45,
-          "watts": 160,
-          "targetHR": "115-125 bpm",
-          "zone": "Z2"
+          "watts": 135,
+          "targetHR": "110-120 bpm",
+          "zone": "Z1"
         }
       ],
       "exercises": []
