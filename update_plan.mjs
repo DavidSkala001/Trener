@@ -37,7 +37,6 @@ async function getGarminToken() {
   }
 }
 
-// Pomocná funkce pro volání oficiálních Garmin Personal API endpointů
 async function fetchGarminGet(path, token) {
   const host = ['personal', 'connectapi', 'garmin', 'com'].join('.');
   const url = `https://${host}${path}`;
@@ -46,48 +45,48 @@ async function fetchGarminGet(path, token) {
     headers: { 'Authorization': `Bearer ${token}` }
   });
 
-  if (!res.ok) {
-    console.log(`Info: Endpoint ${path} vrátil stav ${res.status}`);
-    return null;
-  }
+  if (!res.ok) return null;
   return await res.json();
 }
 
-// 2. STAŽENÍ REÁLNÝCH DAT Z GARMINU (Dnes i včera pro jistotu ranní synchronizace)
+// 2. STAŽENÍ KOMPLETNÍCH DAT I HISTORIE Z GARMINU
 async function fetchGarminData() {
   const token = await getGarminToken();
   const today = new Date().toISOString().split('T')[0];
   const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
+  const twoWeeksAgo = new Date(Date.now() - 14 * 86400000).toISOString().split('T')[0];
 
-  const [summaryToday, summaryYesterday, sleepToday, sleepYesterday, hrv, activities] = await Promise.all([
+  // Stažení denních souhrnů, spánku, 14denní historie HRV a posledních 30 aktivit
+  const [summaryToday, summaryYesterday, sleepToday, sleepYesterday, hrvHistory, activities] = await Promise.all([
     fetchGarminGet(`/usersummary-service/v2/dailysummaries?calendarDate=${today}`, token),
     fetchGarminGet(`/usersummary-service/v2/dailysummaries?calendarDate=${yesterday}`, token),
     fetchGarminGet(`/sleep-service/sleep/dailySleepSummariesByDate?date=${today}`, token),
     fetchGarminGet(`/sleep-service/sleep/dailySleepSummariesByDate?date=${yesterday}`, token),
-    fetchGarminGet(`/hrv-service/hrv/daily/${weekAgo}/${today}`, token),
-    fetchGarminGet(`/activitylist-service/activities/search/activities?start=0&limit=10`, token)
+    fetchGarminGet(`/hrv-service/hrv/daily/${twoWeeksAgo}/${today}`, token),
+    fetchGarminGet(`/activitylist-service/activities/search/activities?start=0&limit=30`, token)
   ]);
 
-  const rawData = {
-    fetchedAt: new Date().toISOString(),
+  const formattedActivities = Array.isArray(activities) ? activities.map(a => ({
+    id: a.activityId,
+    name: a.activityName,
+    type: a.activityType?.typeKey || 'other',
+    date: a.startTimeLocal ? a.startTimeLocal.split(' ')[0] : null,
+    startTime: a.startTimeLocal,
+    durationMin: Math.round((a.duration || 0) / 60),
+    distanceKm: a.distance ? Math.round((a.distance / 1000) * 10) / 10 : 0,
+    avgPower: a.avgPower || null,
+    normPower: a.normPower || null,
+    avgHR: a.averageHR || null,
+    trainingLoad: a.activityTrainingLoad || null
+  })) : [];
+
+  return {
+    date: today,
     dailySummary: summaryToday || summaryYesterday,
     sleep: sleepToday || sleepYesterday,
-    hrv: hrv,
-    recentActivities: Array.isArray(activities) ? activities.map(a => ({
-      name: a.activityName,
-      type: a.activityType?.typeKey,
-      date: a.startTimeLocal,
-      durationMin: Math.round((a.duration || 0) / 60),
-      avgPower: a.avgPower || null,
-      normPower: a.normPower || null,
-      avgHR: a.averageHR || null,
-      trainingLoad: a.activityTrainingLoad || null
-    })) : []
+    hrvHistory: hrvHistory,
+    completedActivities: formattedActivities
   };
-
-  console.log("Stažená reálná data z Garminu:", JSON.stringify(rawData, null, 2));
-  return rawData;
 }
 
 // 3. GENEROVÁNÍ PLÁNU POMOCÍ GEMINI 3.5 FLASH-LITE
@@ -96,8 +95,6 @@ async function generatePlanWithGemini(garminData) {
 
   const systemPrompt = `
 Jsi elitní cyklistický a kondiční trenér. Na základě reálných dat z Garmin Connect Personal API vyhodnoť stav sportovce (skóre připravenosti 0-100) a vytvoř strukturovaný tréninkový plán na 7 dní dopředu (začínající dnešním dnem ${new Date().toISOString().split('T')[0]}) striktně ve formátu JSON.
-
-DŮLEŽITÉ: V poli "coachNote" konkrétně cituj reálná čísla z přiložených Garmin dat (např. skóre spánku, HRV, klidový tep, Body Battery nebo poslední aktivitu), aby uživatel viděl přímou vazbu na svá data.
 
 ZNALOSTNÍ DATABÁZE A KAUZALITA METRIK:
 1. VYHODNOCENÍ PŘIPRAVENOSTI:
@@ -143,7 +140,12 @@ POŽADOVANÝ VÝSTUPNÍ FORMÁT (vrať POUZE čistý validní JSON bez markdown 
 }
 `;
 
-  const userDataPrompt = `Reálná data sportovce stažená z Garmin Connect:\n${JSON.stringify(garminData, null, 2)}`;
+  const userDataPrompt = `Reálná data sportovce stažená z Garmin Connect:\n${JSON.stringify({
+    dailySummary: garminData.dailySummary,
+    sleep: garminData.sleep,
+    hrvHistory: garminData.hrvHistory,
+    recentActivities: garminData.completedActivities.slice(0, 10)
+  }, null, 2)}`;
 
   const aiHost = ['generativelanguage', 'googleapis', 'com'].join('.');
   const geminiUrl = `https://${aiHost}/v1beta/models/gemini-3.5-flash-lite:generateContent`;
@@ -166,14 +168,24 @@ POŽADOVANÝ VÝSTUPNÍ FORMÁT (vrať POUZE čistý validní JSON bez markdown 
 
   const result = await response.json();
   const jsonText = result.candidates[0].content.parts[0].text;
-  return JSON.parse(jsonText);
+  const aiPlan = JSON.parse(jsonText);
+
+  // Připojení kompletní reálné historie z Garminu přímo do výsledného plan.json
+  aiPlan.garminHistory = {
+    activities: garminData.completedActivities,
+    hrv: garminData.hrvHistory,
+    latestSleep: garminData.sleep,
+    latestDaily: garminData.dailySummary
+  };
+
+  return aiPlan;
 }
 
 async function main() {
-  console.log("Stahuji reálná data z Garmin Connect Personal API...");
+  console.log("Stahuji reálná data a historii z Garmin Connect...");
   const garminData = await fetchGarminData();
 
-  console.log("Generuji tréninkový plán pomocí Gemini 3.5 Flash-Lite...");
+  console.log("Generuji tréninkový plán pomocí Gemini...");
   const newPlan = await generatePlanWithGemini(garminData);
 
   if (fs.existsSync('plan.json')) {
@@ -190,7 +202,7 @@ async function main() {
   }
 
   fs.writeFileSync('plan.json', JSON.stringify(newPlan, null, 2));
-  console.log("Hotovo! Soubor plan.json byl aktualizován na základě reálných dat.");
+  console.log("Hotovo! Soubor plan.json nyní obsahuje plán i kompletní historii z Garminu.");
 }
 
 main().catch(err => {
