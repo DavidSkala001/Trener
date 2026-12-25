@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-25T17:37:39.625Z",
-  "currentPhase": "Báze",
+  "generatedAt": "2026-12-25T08:00:00Z",
+  "currentPhase": "Rozvoj",
   "ftp": 280,
   "readiness": {
-    "score": 88,
+    "score": 85,
     "status": "OPTIMAL",
-    "coachNote": "Na základě posledních dat z Garminu (HRV status je BALANCED s týdenním průměrem 89 ms a poslední noční průměr 22.12. byl 87 ms) jsi plně připraven. Poslední indoor jízda z 19.12. (141 min, průměr 127 W) ukazuje dobrou aerobní base, pokračujeme v plánu."
+    "coachNote": "Poslední záznam HRV z 2026-12-22 vykazuje status BALANCED s průměrem 87 ms (baseline 76-112 ms). Metriky jsou plně v normě, sportovec je připraven na 100 % plánu."
   },
   "ftpHistory": [
     {
@@ -18,28 +18,42 @@
       "date": "2026-12-25",
       "dayName": "Čtvrtek",
       "sport": "Cycling",
-      "title": "Z2 Vytrvalost",
-      "totalMinutes": 90,
+      "title": "Sweet Spot Intervaly",
+      "totalMinutes": 75,
       "environment": "Indoor (Rouvy)",
       "intervals": [
         {
-          "name": "Rozjetí",
+          "name": "Zahřátí",
           "durationMin": 15,
           "watts": 140,
           "targetHR": "110-120 bpm",
           "zone": "Z1"
         },
         {
-          "name": "Hlavní vytrvalostní blok",
-          "durationMin": 60,
-          "watts": 196,
-          "targetHR": "125-135 bpm",
-          "zone": "Z2"
+          "name": "Sweet Spot interval 1",
+          "durationMin": 15,
+          "watts": 240,
+          "targetHR": "145-155 bpm",
+          "zone": "Z3"
+        },
+        {
+          "name": "Klusačka",
+          "durationMin": 5,
+          "watts": 130,
+          "targetHR": "110 bpm",
+          "zone": "Z1"
+        },
+        {
+          "name": "Sweet Spot interval 2",
+          "durationMin": 15,
+          "watts": 240,
+          "targetHR": "145-155 bpm",
+          "zone": "Z3"
         },
         {
           "name": "Vyjetí",
-          "durationMin": 15,
-          "watts": 130,
+          "durationMin": 25,
+          "watts": 120,
           "targetHR": "100-110 bpm",
           "zone": "Z1"
         }
@@ -50,28 +64,28 @@
       "date": "2026-12-26",
       "dayName": "Pátek",
       "sport": "Strength",
-      "title": "Maximální síla - dolní končetiny",
-      "totalMinutes": 60,
+      "title": "Udržovací dynamická síla",
+      "totalMinutes": 50,
       "environment": "Gym",
       "intervals": [],
       "exercises": [
         {
           "bodyPart": "Nohy",
-          "exercise": "Dřep s velkou činkou",
-          "sets": 5,
-          "reps": "5"
-        },
-        {
-          "bodyPart": "Nohy",
-          "exercise": "RDL (Rumunský mrtvý tah)",
-          "sets": 4,
-          "reps": "6"
+          "exercise": "Bulharské dřepy s jednoručkami",
+          "sets": 3,
+          "reps": "10 opakování na nohu"
         },
         {
           "bodyPart": "Core",
           "exercise": "Plank",
           "sets": 3,
-          "reps": "60 sec"
+          "reps": "60 sekund"
+        },
+        {
+          "bodyPart": "Zadní řetězec",
+          "exercise": "RDL s velkou činkou",
+          "sets": 3,
+          "reps": "8 opakování"
         }
       ]
     },
@@ -79,13 +93,13 @@
       "date": "2026-12-27",
       "dayName": "Sobota",
       "sport": "Cycling",
-      "title": "Dlouhá víkendová vytrvalost",
-      "totalMinutes": 180,
+      "title": "Delší vytrvalostní jízda",
+      "totalMinutes": 150,
       "environment": "Outdoor",
       "intervals": [
         {
-          "name": "Konstantní Z2 jízda",
-          "durationMin": 180,
+          "name": "Konstantní Z2 vytrvalost",
+          "durationMin": 150,
           "watts": 185,
           "targetHR": "125-135 bpm",
           "zone": "Z2"
@@ -97,13 +111,13 @@
       "date": "2026-12-28",
       "dayName": "Neděle",
       "sport": "Running",
-      "title": "Regenerační trailový klus",
-      "totalMinutes": 45,
+      "title": "Regenerační trailový výklus",
+      "totalMinutes": 40,
       "environment": "Outdoor",
       "intervals": [
         {
-          "name": "Volný běh v terénu",
-          "durationMin": 45,
+          "name": "Lehký běh v přírodě",
+          "durationMin": 40,
           "watts": null,
           "targetHR": "120-130 bpm",
           "zone": "Z2"
@@ -115,7 +129,7 @@
       "date": "2026-12-29",
       "dayName": "Pondělí",
       "sport": "Rest",
-      "title": "Úplné volno / Regenerace",
+      "title": "Celkové volno a regenerace",
       "totalMinutes": 0,
       "environment": "None",
       "intervals": [],
@@ -125,43 +139,43 @@
       "date": "2026-12-30",
       "dayName": "Úterý",
       "sport": "Cycling",
-      "title": "Sweet Spot Intervaly",
-      "totalMinutes": 75,
+      "title": "Prahové intervaly",
+      "totalMinutes": 60,
       "environment": "Indoor (Rouvy)",
       "intervals": [
         {
-          "name": "Rozjetí",
-          "durationMin": 15,
+          "name": "Zahřátí",
+          "durationMin": 10,
           "watts": 140,
           "targetHR": "110-120 bpm",
           "zone": "Z1"
         },
         {
-          "name": "Sweet Spot blok 1",
-          "durationMin": 15,
-          "watts": 246,
-          "targetHR": "150-160 bpm",
+          "name": "Práh 1",
+          "durationMin": 10,
+          "watts": 270,
+          "targetHR": "165-175 bpm",
           "zone": "Z4"
         },
         {
-          "name": "Přestávka",
+          "name": "Klusačka",
           "durationMin": 5,
-          "watts": 140,
-          "targetHR": "120-130 bpm",
+          "watts": 130,
+          "targetHR": "110 bpm",
           "zone": "Z1"
         },
         {
-          "name": "Sweet Spot blok 2",
-          "durationMin": 15,
-          "watts": 246,
-          "targetHR": "150-160 bpm",
+          "name": "Práh 2",
+          "durationMin": 10,
+          "watts": 270,
+          "targetHR": "165-175 bpm",
           "zone": "Z4"
         },
         {
           "name": "Vyjetí",
           "durationMin": 25,
-          "watts": 130,
-          "targetHR": "110-120 bpm",
+          "watts": 120,
+          "targetHR": "100-110 bpm",
           "zone": "Z1"
         }
       ],
@@ -171,19 +185,555 @@
       "date": "2026-12-31",
       "dayName": "Středa",
       "sport": "Cycling",
-      "title": "Regenerační rozjetí",
+      "title": "Z2 Vytočení nohou",
       "totalMinutes": 45,
       "environment": "Indoor (Rouvy)",
       "intervals": [
         {
-          "name": "Lehké točení",
+          "name": "Lehké Z2 točení",
           "durationMin": 45,
-          "watts": 135,
-          "targetHR": "< 115 bpm",
-          "zone": "Z1"
+          "watts": 160,
+          "targetHR": "115-125 bpm",
+          "zone": "Z2"
         }
       ],
       "exercises": []
     }
-  ]
+  ],
+  "garminHistory": {
+    "activities": [
+      {
+        "id": 25441833135,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-12-19",
+        "startTime": "2026-12-19 09:16:48",
+        "durationMin": 141,
+        "distanceKm": 51.2,
+        "avgPower": 127,
+        "normPower": 128,
+        "avgHR": 115,
+        "trainingLoad": 105.96720886230469
+      },
+      {
+        "id": 25435712183,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-12-18",
+        "startTime": "2026-12-18 16:33:19",
+        "durationMin": 71,
+        "distanceKm": 30.5,
+        "avgPower": 165,
+        "normPower": 175,
+        "avgHR": 121,
+        "trainingLoad": 108.8111572265625
+      },
+      {
+        "id": 25426670255,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-12-17",
+        "startTime": "2026-12-17 18:13:44",
+        "durationMin": 45,
+        "distanceKm": 16.1,
+        "avgPower": 122,
+        "normPower": 124,
+        "avgHR": 100,
+        "trainingLoad": 35.65911865234375
+      },
+      {
+        "id": 25417118548,
+        "name": "Kardio",
+        "type": "indoor_cardio",
+        "date": "2026-12-16",
+        "startTime": "2026-12-16 18:38:50",
+        "durationMin": 63,
+        "distanceKm": 0,
+        "avgPower": null,
+        "normPower": null,
+        "avgHR": 100,
+        "trainingLoad": 39.0323486328125
+      },
+      {
+        "id": 25399520368,
+        "name": "Louňovice Běh po stezce",
+        "type": "trail_running",
+        "date": "2026-12-15",
+        "startTime": "2026-12-15 06:46:30",
+        "durationMin": 34,
+        "distanceKm": 6,
+        "avgPower": 317,
+        "normPower": 323,
+        "avgHR": 137,
+        "trainingLoad": 80.16748046875
+      },
+      {
+        "id": 25386061596,
+        "name": "Kardio",
+        "type": "indoor_cardio",
+        "date": "2026-12-13",
+        "startTime": "2026-12-13 18:15:04",
+        "durationMin": 67,
+        "distanceKm": 0,
+        "avgPower": null,
+        "normPower": null,
+        "avgHR": 103,
+        "trainingLoad": 47.262664794921875
+      },
+      {
+        "id": 25375429471,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-12-12",
+        "startTime": "2026-12-12 16:36:23",
+        "durationMin": 120,
+        "distanceKm": 42.8,
+        "avgPower": 123,
+        "normPower": 125,
+        "avgHR": 105,
+        "trainingLoad": 92.80314636230469
+      },
+      {
+        "id": 25364221065,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-12-11",
+        "startTime": "2026-12-11 16:18:17",
+        "durationMin": 69,
+        "distanceKm": 30,
+        "avgPower": 171,
+        "normPower": 184,
+        "avgHR": 131,
+        "trainingLoad": 157.41293334960938
+      },
+      {
+        "id": 25354873967,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-12-10",
+        "startTime": "2026-12-10 18:00:45",
+        "durationMin": 44,
+        "distanceKm": 16.7,
+        "avgPower": 132,
+        "normPower": 134,
+        "avgHR": 104,
+        "trainingLoad": 41.447906494140625
+      },
+      {
+        "id": 25345736435,
+        "name": "Posilovna · síla bez selhání",
+        "type": "strength_training",
+        "date": "2026-12-09",
+        "startTime": "2026-12-09 19:13:24",
+        "durationMin": 62,
+        "distanceKm": 0,
+        "avgPower": null,
+        "normPower": null,
+        "avgHR": 119,
+        "trainingLoad": 134.0574951171875
+      },
+      {
+        "id": 25332809476,
+        "name": "Jevany Běh po stezce",
+        "type": "trail_running",
+        "date": "2026-12-08",
+        "startTime": "2026-12-08 16:23:44",
+        "durationMin": 38,
+        "distanceKm": 6.9,
+        "avgPower": 327,
+        "normPower": 332,
+        "avgHR": 134,
+        "trainingLoad": 99.13587951660156
+      },
+      {
+        "id": 25313633590,
+        "name": "Silový trénink",
+        "type": "strength_training",
+        "date": "2026-12-06",
+        "startTime": "2026-12-06 18:48:19",
+        "durationMin": 48,
+        "distanceKm": 0,
+        "avgPower": null,
+        "normPower": null,
+        "avgHR": 97,
+        "trainingLoad": 14.235275268554688
+      },
+      {
+        "id": 25307244550,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-12-06",
+        "startTime": "2026-12-06 09:18:05",
+        "durationMin": 61,
+        "distanceKm": 23.5,
+        "avgPower": 126,
+        "normPower": 130,
+        "avgHR": 108,
+        "trainingLoad": 57.36865234375
+      },
+      {
+        "id": 25296999128,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-12-05",
+        "startTime": "2026-12-05 08:31:48",
+        "durationMin": 111,
+        "distanceKm": 43.1,
+        "avgPower": 139,
+        "normPower": 140,
+        "avgHR": 114,
+        "trainingLoad": 100.68937683105469
+      },
+      {
+        "id": 25281916206,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-12-03",
+        "startTime": "2026-12-03 18:35:52",
+        "durationMin": 59,
+        "distanceKm": 23.7,
+        "avgPower": 142,
+        "normPower": 145,
+        "avgHR": 112,
+        "trainingLoad": 58.97882080078125
+      },
+      {
+        "id": 25259290693,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-12-01",
+        "startTime": "2026-12-01 17:50:25",
+        "durationMin": 75,
+        "distanceKm": 31.8,
+        "avgPower": 165,
+        "normPower": 184,
+        "avgHR": 139,
+        "trainingLoad": 188.33535766601562
+      },
+      {
+        "id": 25239044208,
+        "name": "Silový trénink",
+        "type": "strength_training",
+        "date": "2026-11-29",
+        "startTime": "2026-11-29 19:12:51",
+        "durationMin": 50,
+        "distanceKm": 0,
+        "avgPower": null,
+        "normPower": null,
+        "avgHR": 109,
+        "trainingLoad": 72.9571533203125
+      },
+      {
+        "id": 25222386358,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-11-28",
+        "startTime": "2026-11-28 08:18:04",
+        "durationMin": 76,
+        "distanceKm": 31.2,
+        "avgPower": 150,
+        "normPower": 151,
+        "avgHR": 135,
+        "trainingLoad": 108.8756103515625
+      },
+      {
+        "id": 25208848801,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-11-26",
+        "startTime": "2026-11-26 18:26:38",
+        "durationMin": 68,
+        "distanceKm": 27.7,
+        "avgPower": 154,
+        "normPower": 173,
+        "avgHR": 132,
+        "trainingLoad": 122.93914794921875
+      },
+      {
+        "id": 25198272031,
+        "name": "Trénink „Zpět k základům",
+        "type": "strength_training",
+        "date": "2026-11-25",
+        "startTime": "2026-11-25 19:12:26",
+        "durationMin": 35,
+        "distanceKm": 0,
+        "avgPower": null,
+        "normPower": null,
+        "avgHR": 113,
+        "trainingLoad": 57.01153564453125
+      },
+      {
+        "id": 25169390392,
+        "name": "Louňovice Běh po stezce",
+        "type": "trail_running",
+        "date": "2026-11-23",
+        "startTime": "2026-11-23 07:00:38",
+        "durationMin": 34,
+        "distanceKm": 6,
+        "avgPower": 312,
+        "normPower": 319,
+        "avgHR": 136,
+        "trainingLoad": 76.22869873046875
+      },
+      {
+        "id": 25166228251,
+        "name": "Maximalizujte objem horních par",
+        "type": "strength_training",
+        "date": "2026-11-22",
+        "startTime": "2026-11-22 18:53:41",
+        "durationMin": 54,
+        "distanceKm": 0,
+        "avgPower": null,
+        "normPower": null,
+        "avgHR": 98,
+        "trainingLoad": 89.5784912109375
+      },
+      {
+        "id": 25159474240,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-11-22",
+        "startTime": "2026-11-22 09:09:09",
+        "durationMin": 45,
+        "distanceKm": 14.6,
+        "avgPower": 110,
+        "normPower": 111,
+        "avgHR": 97,
+        "trainingLoad": 27.240676879882812
+      },
+      {
+        "id": 25077807725,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-11-14",
+        "startTime": "2026-11-14 15:07:19",
+        "durationMin": 96,
+        "distanceKm": 35.1,
+        "avgPower": 131,
+        "normPower": 135,
+        "avgHR": 118,
+        "trainingLoad": 69.85408020019531
+      },
+      {
+        "id": 25067267003,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-11-13",
+        "startTime": "2026-11-13 16:29:23",
+        "durationMin": 82,
+        "distanceKm": 31,
+        "avgPower": 135,
+        "normPower": 140,
+        "avgHR": 104,
+        "trainingLoad": 54.605499267578125
+      },
+      {
+        "id": 25046710175,
+        "name": "Posilovna · síla bez selhání",
+        "type": "strength_training",
+        "date": "2026-11-11",
+        "startTime": "2026-11-11 18:43:25",
+        "durationMin": 60,
+        "distanceKm": 0,
+        "avgPower": null,
+        "normPower": null,
+        "avgHR": 108,
+        "trainingLoad": 56.53509521484375
+      },
+      {
+        "id": 25034812144,
+        "name": "Jízda na kole uvnitř",
+        "type": "indoor_cycling",
+        "date": "2026-11-10",
+        "startTime": "2026-11-10 18:45:28",
+        "durationMin": 75,
+        "distanceKm": 28.7,
+        "avgPower": 147,
+        "normPower": 172,
+        "avgHR": 121,
+        "trainingLoad": 107.11898803710938
+      },
+      {
+        "id": 25012375064,
+        "name": "Síla",
+        "type": "strength_training",
+        "date": "2026-11-08",
+        "startTime": "2026-11-08 17:43:00",
+        "durationMin": 65,
+        "distanceKm": 0,
+        "avgPower": null,
+        "normPower": null,
+        "avgHR": 112,
+        "trainingLoad": 69.6905517578125
+      },
+      {
+        "id": 24998058107,
+        "name": "Říčany - Základ",
+        "type": "road_biking",
+        "date": "2026-11-07",
+        "startTime": "2026-11-07 12:22:43",
+        "durationMin": 136,
+        "distanceKm": 52.7,
+        "avgPower": 141,
+        "normPower": 167,
+        "avgHR": 115,
+        "trainingLoad": 128.654541015625
+      },
+      {
+        "id": 24983085502,
+        "name": "Louňovice - 60:00 Základ",
+        "type": "trail_running",
+        "date": "2026-11-06",
+        "startTime": "2026-11-06 06:42:37",
+        "durationMin": 47,
+        "distanceKm": 8.1,
+        "avgPower": 311,
+        "normPower": 314,
+        "avgHR": 128,
+        "trainingLoad": 78.85063171386719
+      }
+    ],
+    "hrv": {
+      "hrvSummaries": [
+        {
+          "calendarDate": "2026-12-11",
+          "weeklyAvg": 80,
+          "lastNightAvg": null,
+          "lastNight5MinHigh": null,
+          "baseline": {
+            "lowUpper": 77,
+            "balancedLow": 83,
+            "balancedUpper": 115,
+            "markerValue": 0.19819641
+          },
+          "status": "UNBALANCED",
+          "feedbackPhrase": "HRV_UNBALANCED_10",
+          "createTimeStamp": "2026-12-11T05:18:55.451"
+        },
+        {
+          "calendarDate": "2026-12-12",
+          "weeklyAvg": 81,
+          "lastNightAvg": 90,
+          "lastNight5MinHigh": 145,
+          "baseline": {
+            "lowUpper": 77,
+            "balancedLow": 83,
+            "balancedUpper": 115,
+            "markerValue": 0.2058258
+          },
+          "status": "UNBALANCED",
+          "feedbackPhrase": "HRV_UNBALANCED_8",
+          "createTimeStamp": "2026-12-12T05:54:09.998"
+        },
+        {
+          "calendarDate": "2026-12-13",
+          "weeklyAvg": 81,
+          "lastNightAvg": null,
+          "lastNight5MinHigh": null,
+          "baseline": {
+            "lowUpper": 77,
+            "balancedLow": 83,
+            "balancedUpper": 115,
+            "markerValue": 0.20401001
+          },
+          "status": "UNBALANCED",
+          "feedbackPhrase": "HRV_UNBALANCED_8",
+          "createTimeStamp": "2026-12-13T06:02:40.828"
+        },
+        {
+          "calendarDate": "2026-12-15",
+          "weeklyAvg": 87,
+          "lastNightAvg": 97,
+          "lastNight5MinHigh": 148,
+          "baseline": {
+            "lowUpper": 76,
+            "balancedLow": 82,
+            "balancedUpper": 115,
+            "markerValue": 0.32574463
+          },
+          "status": "BALANCED",
+          "feedbackPhrase": "HRV_BALANCED_2",
+          "createTimeStamp": "2026-12-15T04:56:03.307"
+        },
+        {
+          "calendarDate": "2026-12-16",
+          "weeklyAvg": 88,
+          "lastNightAvg": 92,
+          "lastNight5MinHigh": 150,
+          "baseline": {
+            "lowUpper": 76,
+            "balancedLow": 82,
+            "balancedUpper": 114,
+            "markerValue": 0.34375
+          },
+          "status": "BALANCED",
+          "feedbackPhrase": "HRV_BALANCED_2",
+          "createTimeStamp": "2026-12-16T05:09:00.193"
+        },
+        {
+          "calendarDate": "2026-12-17",
+          "weeklyAvg": 90,
+          "lastNightAvg": 83,
+          "lastNight5MinHigh": 133,
+          "baseline": {
+            "lowUpper": 76,
+            "balancedLow": 82,
+            "balancedUpper": 113,
+            "markerValue": 0.37902832
+          },
+          "status": "BALANCED",
+          "feedbackPhrase": "HRV_BALANCED_5",
+          "createTimeStamp": "2026-12-17T04:32:27.755"
+        },
+        {
+          "calendarDate": "2026-12-18",
+          "weeklyAvg": 90,
+          "lastNightAvg": null,
+          "lastNight5MinHigh": null,
+          "baseline": {
+            "lowUpper": 76,
+            "balancedLow": 82,
+            "balancedUpper": 113,
+            "markerValue": 0.37902832
+          },
+          "status": "BALANCED",
+          "feedbackPhrase": "HRV_BALANCED_6",
+          "createTimeStamp": "2026-12-18T05:04:08.778"
+        },
+        {
+          "calendarDate": "2026-12-21",
+          "weeklyAvg": 92,
+          "lastNightAvg": 96,
+          "lastNight5MinHigh": 181,
+          "baseline": {
+            "lowUpper": 76,
+            "balancedLow": 82,
+            "balancedUpper": 113,
+            "markerValue": 0.4112854
+          },
+          "status": "BALANCED",
+          "feedbackPhrase": "HRV_BALANCED_5",
+          "createTimeStamp": "2026-12-21T04:56:47.409"
+        },
+        {
+          "calendarDate": "2026-12-22",
+          "weeklyAvg": 89,
+          "lastNightAvg": 87,
+          "lastNight5MinHigh": 141,
+          "baseline": {
+            "lowUpper": 76,
+            "balancedLow": 82,
+            "balancedUpper": 112,
+            "markerValue": 0.36665344
+          },
+          "status": "BALANCED",
+          "feedbackPhrase": "HRV_BALANCED_6",
+          "createTimeStamp": "2026-12-22T04:31:02.724"
+        }
+      ],
+      "userProfilePk": 72618081
+    },
+    "latestSleep": null,
+    "latestDaily": null
+  }
 }
