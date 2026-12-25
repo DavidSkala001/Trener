@@ -1,22 +1,19 @@
 import fs from 'fs';
 
-// Načtení klíčů z GitHub Secrets (Intervals už není potřeba)
 const {
   GEMINI_API_KEY,
   GARMIN_API_KEY
 } = process.env;
 
-// Vaše základní nastavení cíle a aktuálního FTP
 const USER_GOAL = {
-  currentFtp: 280,          // Vaše aktuální FTP ve wattech
-  raceMonth: 7,             // Měsíc cílového závodu (1-12)
-  raceDurationHours: 4.5,   // Délka závodu v hodinách
-  preferIndoorWeekdays: true // V týdnu trenažér (Rouvy), o víkendu venku
+  currentFtp: 280,
+  raceMonth: 7,
+  raceDurationHours: 4.5,
+  preferIndoorWeekdays: true
 };
 
-const GARMIN_BASE = 'https://personal.connectapi.garmin.com';
+const GARMIN_BASE = 'https://garmin.com';
 
-// 1. ZÍSKÁNÍ DOČASNÉHO ACCESS TOKENU Z GARMIN PERSONAL API
 async function getGarminToken() {
   if (!GARMIN_API_KEY) throw new Error("Chybí GARMIN_API_KEY v GitHub Secrets.");
 
@@ -29,7 +26,6 @@ async function getGarminToken() {
     throw new Error(`Chyba autentizace Garmin (${res.status}): ${await res.text()}`);
   }
 
-  // Garmin vrací JWT token jako prostý text (nebo JSON)
   const text = await res.text();
   try {
     const parsed = JSON.parse(text);
@@ -39,7 +35,6 @@ async function getGarminToken() {
   }
 }
 
-// Pomocná funkce pro volání Garmin endpointů
 async function fetchGarminEndpoint(path, token) {
   const res = await fetch(`${GARMIN_BASE}${path}`, {
     headers: { 'Authorization': `Bearer ${token}` }
@@ -47,7 +42,6 @@ async function fetchGarminEndpoint(path, token) {
   return res.ok ? await res.json() : null;
 }
 
-// 2. STAŽENÍ VŠECH POTŘEBNÝCH DAT Z GARMINU (HRV, Spánek, Tep, Aktivity)
 async function fetchGarminData() {
   const token = await getGarminToken();
   const today = new Date().toISOString().split('T')[0];
@@ -78,8 +72,9 @@ async function fetchGarminData() {
   };
 }
 
-// 3. VOLÁNÍ GOOGLE GEMINI S NAŠÍ ZNALOSTNÍ DATABÁZÍ
 async function generatePlanWithGemini(garminData) {
+  if (!GEMINI_API_KEY) throw new Error("Chybí GEMINI_API_KEY v GitHub Secrets.");
+
   const systemPrompt = `
 Jsi elitní cyklistický a kondiční trenér. Na základě surových dat z Garmin Connect Personal API vyhodnoť stav sportovce (vlastní skóre připravenosti 0-100) a vytvoř strukturovaný tréninkový plán na 7 dní dopředu striktně ve formátu JSON.
 
@@ -132,9 +127,13 @@ Aktuální data sportovce přímo z Garmin Connect:
 ${JSON.stringify(garminData, null, 2)}
 `;
 
-  const response = await fetch(`https://googleapis.com{GEMINI_API_KEY}`, {
+  const geminiUrl = 'https://googleapis.com';
+  const response = await fetch(geminiUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': GEMINI_API_KEY
+    },
     body: JSON.stringify({
       contents: [{ parts: [{ text: systemPrompt + "\n\n" + userDataPrompt }] }],
       generationConfig: { responseMimeType: "application/json" }
@@ -150,7 +149,6 @@ ${JSON.stringify(garminData, null, 2)}
   return JSON.parse(jsonText);
 }
 
-// HLAVNÍ BĚH SKRIPTU
 async function main() {
   console.log("Stahuji data z Garmin Connect Personal API...");
   const garminData = await fetchGarminData();
@@ -158,7 +156,6 @@ async function main() {
   console.log("Generuji tréninkový plán pomocí Gemini AI...");
   const newPlan = await generatePlanWithGemini(garminData);
 
-  // Zachování historie FTP z předchozího plan.json, pokud existuje
   if (fs.existsSync('plan.json')) {
     try {
       const oldPlan = JSON.parse(fs.readFileSync('plan.json', 'utf8'));
