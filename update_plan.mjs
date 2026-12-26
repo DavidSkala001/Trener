@@ -6,9 +6,9 @@ const {
 } = process.env;
 
 const USER_GOAL = {
-  currentFtp: 280,
-  raceMonth: 7,
-  raceDurationHours: 4.5,
+  fallbackFtp: 280,         // Použije se jen pokud Garmin nemá žádné FTP ani watty v aktivitách
+  raceMonth: 7,             // Měsíc cílového závodu (1-12)
+  raceDurationHours: 4.5,   // Délka závodu v hodinách
   preferIndoorWeekdays: true
 };
 
@@ -25,7 +25,7 @@ async function getGarminToken() {
   });
 
   if (!res.ok) {
-    throw new Error(`Chyba autentizace Garmin (${res.status}): ${await res.text()}`);
+    throw new Error(`Chybí nebo neplatný Garmin klíč (${res.status}): ${await res.text()}`);
   }
 
   const text = await res.text();
@@ -49,21 +49,22 @@ async function fetchGarminGet(path, token) {
   return await res.json();
 }
 
-// 2. STAŽENÍ KOMPLETNÍCH DAT I HISTORIE Z GARMINU
+// 2. STAŽENÍ KOMPLETNÍCH DAT VČETNĚ REÁLNÉHO FTP Z GARMINU
 async function fetchGarminData() {
   const token = await getGarminToken();
   const today = new Date().toISOString().split('T')[0];
   const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
   const twoWeeksAgo = new Date(Date.now() - 14 * 86400000).toISOString().split('T')[0];
 
-  // Stažení denních souhrnů, spánku, 14denní historie HRV a posledních 30 aktivit
-  const [summaryToday, summaryYesterday, sleepToday, sleepYesterday, hrvHistory, activities] = await Promise.all([
+  const [summaryToday, summaryYesterday, sleepToday, sleepYesterday, hrvHistory, activities, ftpData, userSettings] = await Promise.all([
     fetchGarminGet(`/usersummary-service/v2/dailysummaries?calendarDate=${today}`, token),
     fetchGarminGet(`/usersummary-service/v2/dailysummaries?calendarDate=${yesterday}`, token),
     fetchGarminGet(`/sleep-service/sleep/dailySleepSummariesByDate?date=${today}`, token),
     fetchGarminGet(`/sleep-service/sleep/dailySleepSummariesByDate?date=${yesterday}`, token),
     fetchGarminGet(`/hrv-service/hrv/daily/${twoWeeksAgo}/${today}`, token),
-    fetchGarminGet(`/activitylist-service/activities/search/activities?start=0&limit=30`, token)
+    fetchGarminGet(`/activitylist-service/activities/search/activities?start=0&limit=30`, token),
+    fetchGarminGet(`/biometric-service/biometric/latestFunctionalThresholdPower/CYCLING`, token),
+    fetchGarminGet(`/userprofile-service/userprofile/user-settings`, token)
   ]);
 
   const formattedActivities = Array.isArray(activities) ? activities.map(a => ({
@@ -80,8 +81,25 @@ async function fetchGarminData() {
     trainingLoad: a.activityTrainingLoad || null
   })) : [];
 
+  // Zjištění skutečného FTP z Garmin profilu nebo odhad z nejsilnější jízdy
+  let detectedFtp = ftpData?.functionalThresholdPower
+    || userSettings?.userData?.functionalThresholdPower
+    || null;
+
+  if (!detectedFtp && formattedActivities.length > 0) {
+    const ridesWithPower = formattedActivities.filter(a => (a.normPower || a.avgPower) && a.durationMin >= 20);
+    if (ridesWithPower.length > 0) {
+      const bestPower = Math.max(...ridesWithPower.map(a => a.normPower || a.avgPower));
+      detectedFtp = Math.round(bestPower * 0.95);
+    }
+  }
+
+  const finalFtp = detectedFtp ? Math.round(Number(detectedFtp)) : USER_GOAL.fallbackFtp;
+  console.log(`Zjištěné FTP z Garminu: ${finalFtp} W (zdroj: ${detectedFtp ? 'Garmin profil/aktivity' : 'výchozí hodnota'})`);
+
   return {
     date: today,
+    ftp: finalFtp,
     dailySummary: summaryToday || summaryYesterday,
     sleep: sleepToday || sleepYesterday,
     hrvHistory: hrvHistory,
@@ -93,34 +111,38 @@ async function fetchGarminData() {
 async function generatePlanWithGemini(garminData) {
   if (!GEMINI_API_KEY) throw new Error("Chybí GEMINI_API_KEY v GitHub Secrets.");
 
+  const currentFtp = garminData.ftp;
+  const todayStr = new Date().toISOString().split('T')[0];
+
   const systemPrompt = `
-Jsi elitní cyklistický a kondiční trenér. Na základě reálných dat z Garmin Connect Personal API vyhodnoť stav sportovce (skóre připravenosti 0-100) a vytvoř strukturovaný tréninkový plán na 7 dní dopředu (začínající dnešním dnem ${new Date().toISOString().split('T')[0]}) striktně ve formátu JSON.
+Jsi elitní cyklistický a kondiční trenér (Athlete OS). Na základě reálných dat z Garmin Connect Personal API vyhodnoť stav sportovce (skóre připravenosti 0-100) a vytvoř strukturovaný tréninkový plán na 7 dní dopředu (začínající dnešním dnem ${todayStr}) striktně ve formátu JSON.
+
+DŮLEŽITÉ: Veškeré watty v cyklistických trénincích MUSÍ být přesně vypočteny z reálného FTP sportovce: ${currentFtp} W.
 
 ZNALOSTNÍ DATABÁZE A KAUZALITA METRIK:
 1. VYHODNOCENÍ PŘIPRAVENOSTI:
-   - Pokud je HRV status UNBALANCED/LOW, klidový tep zvýšený o +5 nad normál nebo spánek narušený -> dnešní trénink nastav na STOP (volno) nebo RECOVERY (lehké vytočení Z1, max 45 min).
+   - Pokud je HRV status UNBALANCED/LOW, klidový tep zvýšený o +5 nad normál nebo spánek narušený -> dnešní trénink nastav na STOP (volno) nebo RECOVERY (lehké vytočení Z1, max 45 min, ~50% FTP).
    - Mírná únava -> sniž cílové watty o 7 % (ADJUST).
    - Metriky v normě -> OPTIMAL (100 % plánu).
-2. PERIODIZACE PODLE CÍLE:
+2. ZÓNY VÝKONU Z FTP (${currentFtp} W):
+   - Z1 Regenerace: < ${Math.round(currentFtp * 0.55)} W
+   - Z2 Vytrvalost: ${Math.round(currentFtp * 0.56)}–${Math.round(currentFtp * 0.75)} W
+   - Z3 Tempo / Sweet Spot: ${Math.round(currentFtp * 0.88)}–${Math.round(currentFtp * 0.94)} W
+   - Z4 Práh (FTP): ${Math.round(currentFtp * 0.95)}–${Math.round(currentFtp * 1.05)} W
+   - Z5 VO2max: ${Math.round(currentFtp * 1.06)}–${Math.round(currentFtp * 1.20)} W
+3. PERIODIZACE PODLE CÍLE:
    - Měsíc závodu: ${USER_GOAL.raceMonth}, délka závodu: ${USER_GOAL.raceDurationHours} hod.
-   - > 12 týdnů: Báze (Z2 + maximální síla 4-6 opakování).
-   - 6-12 týdnů: Rozvoj (Sweet Spot / Práh + udržovací dynamická síla).
-   - 2-6 týdnů: Specifická příprava (Durability - intervaly až po spálení ~1500 kJ, bez těžké síly nohou).
-   - <= 2 týdny: Taper (snížení objemu o 40 %, zachování krátkých VO2max stimulů).
-3. PRAVIDLO INTERFERENCE (Kolo + Běh + Síla):
+4. PRAVIDLO INTERFERENCE:
    - Nikdy nedávej těžkou sílu nohou den před klíčovými intervaly.
-   - V pracovní dny preferuj strukturovaný trenažér (Rouvy), o víkendu delší venkovní jízdu.
-   - U cyklistiky uveď přesné minuty a watty (vypočtené z FTP: ${USER_GOAL.currentFtp} W).
-   - U síly uveď partie, konkrétní cviky, počet sérií a opakování.
-   - U běhu uveď délku a zónu tepové frekvence (TF).
+   - V pracovní dny preferuj trenažér (Indoor Rouvy), o víkendu delší venkovní jízdu (Outdoor).
 
 POŽADOVANÝ VÝSTUPNÍ FORMÁT (vrať POUZE čistý validní JSON bez markdown značek):
 {
-  "generatedAt": "ISO datum",
+  "generatedAt": "${new Date().toISOString()}",
   "currentPhase": "Název fáze",
-  "ftp": ${USER_GOAL.currentFtp},
+  "ftp": ${currentFtp},
   "readiness": { "score": číslo_0_az_100, "status": "OPTIMAL|ADJUST|RECOVERY|STOP", "coachNote": "Konkrétní zdůvodnění s citací reálných čísel z Garminu" },
-  "ftpHistory": [ { "date": "YYYY-MM-DD", "ftp": ${USER_GOAL.currentFtp} } ],
+  "ftpHistory": [ { "date": "${todayStr}", "ftp": ${currentFtp} } ],
   "days": [
     {
       "date": "YYYY-MM-DD",
@@ -141,6 +163,7 @@ POŽADOVANÝ VÝSTUPNÍ FORMÁT (vrať POUZE čistý validní JSON bez markdown 
 `;
 
   const userDataPrompt = `Reálná data sportovce stažená z Garmin Connect:\n${JSON.stringify({
+    ftp: currentFtp,
     dailySummary: garminData.dailySummary,
     sleep: garminData.sleep,
     hrvHistory: garminData.hrvHistory,
@@ -170,7 +193,7 @@ POŽADOVANÝ VÝSTUPNÍ FORMÁT (vrať POUZE čistý validní JSON bez markdown 
   const jsonText = result.candidates[0].content.parts[0].text;
   const aiPlan = JSON.parse(jsonText);
 
-  // Připojení kompletní reálné historie z Garminu přímo do výsledného plan.json
+  aiPlan.ftp = currentFtp;
   aiPlan.garminHistory = {
     activities: garminData.completedActivities,
     hrv: garminData.hrvHistory,
@@ -182,7 +205,7 @@ POŽADOVANÝ VÝSTUPNÍ FORMÁT (vrať POUZE čistý validní JSON bez markdown 
 }
 
 async function main() {
-  console.log("Stahuji reálná data a historii z Garmin Connect...");
+  console.log("Stahuji reálná data a FTP z Garmin Connect...");
   const garminData = await fetchGarminData();
 
   console.log("Generuji tréninkový plán pomocí Gemini...");
@@ -196,13 +219,15 @@ async function main() {
         const today = new Date().toISOString().split('T')[0];
         if (!newPlan.ftpHistory.some(item => item.date === today)) {
           newPlan.ftpHistory.push({ date: today, ftp: newPlan.ftp });
+        } else {
+          newPlan.ftpHistory[newPlan.ftpHistory.length - 1].ftp = newPlan.ftp;
         }
       }
     } catch (e) {}
   }
 
   fs.writeFileSync('plan.json', JSON.stringify(newPlan, null, 2));
-  console.log("Hotovo! Soubor plan.json nyní obsahuje plán i kompletní historii z Garminu.");
+  console.log(`Hotovo! Soubor plan.json byl aktualizován s FTP ${newPlan.ftp} W.`);
 }
 
 main().catch(err => {
