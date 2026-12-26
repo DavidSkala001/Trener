@@ -1,15 +1,18 @@
 <!doctype html>
-<!-- Tempo — samostatný single-file index.html (iOS PWA, bez nutnosti buildu).
+<!-- Tempo Athlete OS — samostatný single-file index.html (iOS PWA, bez nutnosti buildu).
      Při načtení stáhne ./plan.json?t=${Date.now()} a nahradí veškerá výchozí data.
-     Záložky: Dashboard (jediný graf ftpHistory) · Historie & Kalendář (garminHistory.activities) · Analytika & Cíl (hrv, latestSleep, latestDaily, nastavení cíle & FTP). -->
+     Záložky: Dashboard (jediný graf ftpHistory + Fueling OS + .zwo export)
+              · Historie & Kalendář (garminHistory.activities)
+              · Analytika & Výkon (Power Profile, HRV, latestSleep, latestDaily)
+              · Závod, Cíl & Vybavení (Pacing & Fueling strategie, Gear OS). -->
 <html lang="cs">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Tempo — Tréninkový plán</title>
-  <meta name="description" content="Adaptivní tréninkový přehled s načítáním plan.json, vývojem FTP, historií Garmin aktivit, analýzou HRV/spánku a lokální úpravou podle ranní únavy." />
-  <meta property="og:title" content="Tempo — Tréninkový plán" />
-  <meta property="og:description" content="Aktuální fáze, připravenost, vývoj FTP, historie aktivit a analýza regenerace optimalizované pro iPhone a iPad." />
+  <title>Tempo — Athlete OS</title>
+  <meta name="description" content="Operační systém pro silničního cyklistu: adaptivní plán, Fueling OS, export .zwo, Power Profile, HRV, závodní pacing strategie a správa servisu vybavení." />
+  <meta property="og:title" content="Tempo — Athlete OS" />
+  <meta property="og:description" content="Aktuální fáze, připravenost, vývoj FTP, výživa, .zwo export, Power Profile, pacing strategie a servisní knížka kola optimalizované pro iPhone a iPad." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0B0F17" media="(prefers-color-scheme: dark)" />
@@ -180,6 +183,7 @@
       border: 1px solid var(--border);
       background: var(--surface);
       transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      white-space: nowrap;
     }
     .btn:active { transform: scale(0.98); }
     .btn:hover { background: var(--surface-alt); }
@@ -190,6 +194,7 @@
     }
     .btn-primary:hover { filter: brightness(0.94); background: var(--accent); }
     .btn-ghost-icon { width: 38px; padding: 0; }
+    .btn-sm { min-height: 34px; padding: 0 11px; font-size: 12px; border-radius: 10px; }
 
     /* Clean Tab Navigation */
     .tabs {
@@ -422,6 +427,7 @@
     /* Detail panel */
     .detail-panel { margin-top: 16px; padding: 18px; border-radius: 16px; border: 1px solid var(--border); background: var(--bg); }
     .detail-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .detail-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .detail-title { margin: 4px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -0.015em; }
     .detail-meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
     .detail-list {
@@ -439,6 +445,41 @@
     .watts-badge { font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 4px 8px; border-radius: 8px; }
     .zone-badge { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 7px; background: var(--surface-alt); color: var(--muted); }
 
+    /* Fueling OS Block */
+    .fuel-box {
+      margin-top: 14px;
+      padding: 15px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .fuel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .fuel-title { font-size: 13.5px; font-weight: 700; margin: 0; }
+    .fuel-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (min-width: 680px) {
+      .fuel-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .fuel-cell {
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--surface-alt);
+    }
+    .fuel-k { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .fuel-v { font-size: 17px; font-weight: 700; margin-top: 3px; color: var(--text); }
+    .fuel-s { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+    .fuel-note { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.45; }
+
     .move-picker { margin-top: 14px; padding: 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
     .move-picker-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 10px; }
     .move-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
@@ -448,6 +489,94 @@
     }
     .move-slot:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
     .move-slot:disabled { opacity: 0.45; cursor: default; background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    /* Power Profile */
+    .pp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    @media (min-width: 720px) {
+      .pp-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    .pp-card {
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .pp-dur { font-size: 11.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.03em; }
+    .pp-label { font-size: 12px; color: var(--muted); }
+    .pp-watts { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+    .pp-wpkg { font-size: 12px; font-weight: 600; color: var(--text); }
+    .pp-bar { height: 5px; border-radius: 999px; background: var(--border); overflow: hidden; margin-top: 6px; }
+    .pp-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+    .pp-src { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+    /* Pacing strategy */
+    .pacing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    @media (min-width: 720px) {
+      .pacing-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .pacing-tile {
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+    .pacing-k { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+    .pacing-v { font-size: 21px; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
+    .pacing-s { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+
+    /* Gear OS */
+    .gear-list { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+    .gear-item {
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .gear-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .gear-name { font-size: 15px; font-weight: 700; margin: 0; }
+    .gear-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .gear-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-top: 12px;
+    }
+    .gear-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .gear-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
 
     /* Calendar + History */
     .filter-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -493,7 +622,7 @@
     .kv-k { font-size: 11.5px; color: var(--muted); }
     .kv-v { font-size: 17px; font-weight: 700; margin-top: 2px; }
 
-    /* Goal form */
+    /* Forms */
     .form-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
     @media (min-width: 640px) { .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     label.field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
@@ -509,6 +638,7 @@
       background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px;
       font-size: 13px; font-weight: 600; box-shadow: 0 10px 28px rgba(0,0,0,0.22); z-index: 60;
       opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
+      max-width: calc(100vw - 32px); text-align: center;
     }
     .toast.show { opacity: 1; }
 
@@ -543,7 +673,8 @@
       <nav class="tabs" role="tablist" aria-label="Hlavní navigace">
         <button type="button" role="tab" class="tab-btn active" data-tab="dashboard" aria-selected="true">Dashboard</button>
         <button type="button" role="tab" class="tab-btn" data-tab="history" aria-selected="false">Historie &amp; Kalendář</button>
-        <button type="button" role="tab" class="tab-btn" data-tab="analytics" aria-selected="false">Analytika &amp; Cíl</button>
+        <button type="button" role="tab" class="tab-btn" data-tab="analytics" aria-selected="false">Analytika &amp; Výkon</button>
+        <button type="button" role="tab" class="tab-btn" data-tab="race" aria-selected="false">Závod, Cíl &amp; Vybavení</button>
       </nav>
     </div>
   </header>
@@ -645,7 +776,15 @@
 
     const THEME_KEY = "tempo-plan-theme-v1";
     const OVERRIDE_KEY = "tempo-plan-overrides-v1";
-    const GOAL_KEY = "tempo-plan-goal-v1";
+    const GOAL_KEY = "tempo-plan-goal-v2";
+    const LEGACY_GOAL_KEY = "tempo-plan-goal-v1";
+    const GEAR_KEY = "tempo-gear-os-v1";
+
+    const GEAR_ITEMS = [
+      { id: "chain", name: "Voskování / mazání řetězu", desc: "Čistý chod pohonu a minimální ztráty třením", intervalKm: 300 },
+      { id: "tires", name: "Pláště (silniční sada)", desc: "Kontrola opotřebení běhounu a prořezů", intervalKm: 4000 },
+      { id: "brakes", name: "Brzdové destičky", desc: "Kontrola tloušťky obložení před sjezdy", intervalKm: 3000 },
+    ];
 
     const state = {
       activeTab: "dashboard",
@@ -658,16 +797,30 @@
       fatigue: null,
       dragIndex: null,
       hasLocalChanges: false,
-      goal: { raceMonth: "", raceDurationHours: "", ftp: "" },
+      goal: {
+        raceMonth: "",
+        raceDurationHours: "",
+        raceDistanceKm: "",
+        raceElevationM: "",
+        weightKg: "",
+        ftp: "",
+      },
+      gear: null,
       histFilter: "all",
       histMonth: "",
       histSelectedDate: "",
+      lastEffectiveDays: [],
     };
 
     function esc(v) {
       return String(v ?? "")
         .replace(/&/g, "&amp;").replace(/</g, "&lt;")
         .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function xmlEsc(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
     }
     function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -678,7 +831,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
     }
 
     function formatShortDate(iso) {
@@ -733,13 +886,16 @@
     // Goal & FTP helpers (localStorage)
     function loadGoal() {
       try {
-        const raw = localStorage.getItem(GOAL_KEY);
+        const raw = localStorage.getItem(GOAL_KEY) || localStorage.getItem(LEGACY_GOAL_KEY);
         if (!raw) return null;
         const p = JSON.parse(raw);
         if (!p || typeof p !== "object") return null;
         return {
           raceMonth: typeof p.raceMonth === "string" ? p.raceMonth : "",
           raceDurationHours: p.raceDurationHours !== undefined && p.raceDurationHours !== "" ? String(p.raceDurationHours) : "",
+          raceDistanceKm: p.raceDistanceKm !== undefined && p.raceDistanceKm !== "" ? String(p.raceDistanceKm) : "",
+          raceElevationM: p.raceElevationM !== undefined && p.raceElevationM !== "" ? String(p.raceElevationM) : "",
+          weightKg: p.weightKg !== undefined && p.weightKg !== "" ? String(p.weightKg) : "",
           ftp: p.ftp !== undefined && p.ftp !== "" ? String(p.ftp) : "",
         };
       } catch { return null; }
@@ -762,6 +918,13 @@
       const eff = getEffectiveFtp();
       return base > 0 ? eff / base : 1;
     }
+    function getWeightKg() {
+      const g = Number(state.goal?.weightKg);
+      if (Number.isFinite(g) && g >= 35 && g <= 160) return g;
+      const p = Number(state.rawPlan?.weightKg ?? state.rawPlan?.athlete?.weightKg);
+      if (Number.isFinite(p) && p >= 35 && p <= 160) return p;
+      return null;
+    }
 
     function computePhaseFromGoal(goal, fallbackPhase) {
       if (!goal?.raceMonth || !/^\d{4}-\d{2}$/.test(goal.raceMonth)) {
@@ -771,12 +934,177 @@
       const target = new Date(y, m - 1, 15);
       const now = new Date();
       const weeks = Math.round((target.getTime() - now.getTime()) / (7 * 86400000));
-      const dur = Number(goal.raceDurationHours) || 3;
+      const dur = Number(goal.raceDurationHours) || (Number(goal.raceDistanceKm) ? Number(goal.raceDistanceKm) / 28 : 3);
       const isEndurance = dur >= 3;
       if (weeks <= 2) return { name: "Ladění formy (Taper)", focus: "Openers · bez těžké síly", weeksLeft: weeks, custom: true };
       if (weeks <= 6) return { name: "Specifická příprava", focus: isEndurance ? "Odolnost v únavě (Durability)" : "VO2max intervaly", weeksLeft: weeks, custom: true };
       if (weeks <= 12) return { name: "Rozvoj (Build)", focus: isEndurance ? "Sweet Spot & udržovací síla" : "Práh (FTP) & udržovací síla", weeksLeft: weeks, custom: true };
       return { name: "Báze (Base)", focus: "Vytrvalost Z2 & základní síla", weeksLeft: weeks, custom: true };
+    }
+
+    // Fueling OS: uses day.nutrition if present, else computes reliably from day + effectiveFtp
+    function isIndoorEnv(env) {
+      const e = String(env || "").toLowerCase();
+      return e.includes("indoor") || e.includes("rouvy") || e.includes("zwift") || e.includes("trena") || e.includes("trainer");
+    }
+    function computeNutritionForDay(day, effectiveFtp) {
+      if (day?.nutrition && typeof day.nutrition === "object") {
+        const n = day.nutrition;
+        const indoor = isIndoorEnv(n.environment || day.environment);
+        return {
+          preCarbsG: Number(n.preCarbsG ?? n.preRideCarbsG ?? n.beforeCarbsG) || 0,
+          duringCarbsPerHour: Number(n.duringCarbsPerHour ?? n.carbsPerHour ?? n.rideCarbsGPerHour) || 0,
+          postCarbsG: Number(n.postCarbsG ?? n.recoveryCarbsG ?? n.afterCarbsG) || 0,
+          fluidMlPerHour: Number(n.fluidMlPerHour ?? n.hydrationMlPerHour ?? n.waterMlPerHour) || (indoor ? 800 : 600),
+          electrolytesMgPerHour: Number(n.electrolytesMgPerHour ?? n.sodiumMgPerHour) || (indoor ? 800 : 550),
+          envLabel: indoor ? "Indoor (Rouvy)" : (day.environment && day.environment !== "None" ? day.environment : "Outdoor"),
+          note: n.note || (indoor ? "Vyšší ztráta potu na trenažéru — pij po malých doušcích každých 10–15 min." : "Začni pít a doplňovat energii už od 20. minuty."),
+          source: "plan.json",
+        };
+      }
+
+      const sp = sportMeta(day?.sport).key;
+      const mins = Math.max(0, Number(day?.totalMinutes) || 0);
+      if (sp === "rest" || mins === 0) {
+        return {
+          preCarbsG: 0,
+          duringCarbsPerHour: 0,
+          postCarbsG: 0,
+          fluidMlPerHour: 0,
+          electrolytesMgPerHour: 0,
+          envLabel: "Volný den",
+          note: "Zaměř se na plnohodnotná jídla, dostatek bílkovin (1,6–2 g/kg) a průběžnou hydrataci (2–2,5 l denně).",
+          source: "fallback",
+          isRest: true,
+        };
+      }
+
+      const indoor = isIndoorEnv(day?.environment);
+      const intervals = Array.isArray(day?.intervals) ? day.intervals : [];
+      const wattIvs = intervals.filter((iv) => typeof iv.watts === "number" && iv.watts > 0);
+      const weightedW = wattIvs.length > 0
+        ? wattIvs.reduce((s, iv) => s + iv.watts * (Number(iv.durationMin) || 1), 0) /
+          wattIvs.reduce((s, iv) => s + (Number(iv.durationMin) || 1), 0)
+        : effectiveFtp * 0.65;
+      const intensityFactor = effectiveFtp > 0 ? weightedW / effectiveFtp : 0.65;
+      const isHard = intensityFactor >= 0.80 || /vo2|práh|prah|threshold|sweet|interval|tempo/i.test(day?.title || "");
+
+      let pre = 45, during = 30, post = 50, fluid = indoor ? 750 : 550, sodium = indoor ? 750 : 500;
+      let note = "";
+
+      if (sp === "strength") {
+        pre = 35; during = 0; post = 45; fluid = 550; sodium = 400;
+        note = "Před silovým tréninkem lehké sacharidy 60 min předem, po něm 25–35 g bílkovin + sacharidy pro obnovu glykogenu.";
+      } else if (sp === "running") {
+        if (mins >= 60 || isHard) { pre = 60; during = 40; post = 65; fluid = 550; sodium = 550; }
+        else { pre = 30; during = 0; post = 45; fluid = 450; sodium = 400; }
+        note = mins >= 60 ? "Na delší běh si vezmi gel nebo ionťák od 35. minuty." : "Krátký klidný běh — stačí hydratace před a jídlo po doběhu.";
+      } else {
+        // Cycling Fueling OS
+        if (mins <= 50 && !isHard) {
+          pre = 35; during = 20; post = 45;
+          fluid = indoor ? 750 : 500; sodium = indoor ? 700 : 450;
+          note = indoor ? "Krátké vytočení uvnitř: postačí 1 bidon iontového nápoje a zapnutý ventilátor." : "Krátká regenerační jízda: lehký ionťák nebo voda.";
+        } else if (mins <= 105 && !isHard) {
+          pre = 60; during = 45; post = 65;
+          fluid = indoor ? 850 : 600; sodium = indoor ? 800 : 550;
+          note = indoor ? "Indoor Z2 (Rouvy): vyšší odpar potu vyžaduje 850 ml/h a extra elektrolyty." : "Outdoor Z2: malý doušek každých 15 min, 1 bidon s ionťákem.";
+        } else if (mins > 105 && !isHard) {
+          pre = 90; during = 65; post = 90;
+          fluid = indoor ? 950 : 700; sodium = indoor ? 900 : 650;
+          note = "Dlouhá vytrvalost: kombinuj tekutý mix (maltodextrin + fruktóza) s pevnou tyčinkou každých 30–40 min.";
+        } else {
+          pre = 85; during = mins >= 90 ? 85 : 65; post = 85;
+          fluid = indoor ? 950 : 700; sodium = indoor ? 950 : 650;
+          note = "Intenzivní trénink: vysoký příjem sacharidů (poměr glukóza:fruktóza 2:1 nebo 1:0,8) udrží výkon v posledních intervalech.";
+        }
+      }
+
+      return {
+        preCarbsG: Math.round(pre / 5) * 5,
+        duringCarbsPerHour: Math.round(during / 5) * 5,
+        postCarbsG: Math.round(post / 5) * 5,
+        fluidMlPerHour: Math.round(fluid / 50) * 50,
+        electrolytesMgPerHour: Math.round(sodium / 50) * 50,
+        envLabel: indoor ? "Indoor (Rouvy)" : (day.environment && day.environment !== "None" ? day.environment : "Outdoor"),
+        note,
+        source: "fallback",
+        isRest: false,
+      };
+    }
+
+    // ZWO Workout XML Generator (Zwift / Rouvy / Intervals.icu compatible)
+    function buildZwoXml(day, effectiveFtp, slotDate) {
+      const intervals = Array.isArray(day.intervals) ? day.intervals : [];
+      const fallbackDurSec = Math.max(60, Math.round((Number(day.totalMinutes) || 45) * 60));
+      const stepsXml = intervals.length > 0
+        ? intervals.map((iv) => {
+            const durSec = Math.max(30, Math.round((Number(iv.durationMin) || 5) * 60));
+            const watts = typeof iv.watts === "number" && Number.isFinite(iv.watts) && iv.watts > 0
+              ? iv.watts
+              : effectiveFtp * 0.65;
+            const pwr = Math.max(0.30, Math.min(1.80, watts / Math.max(80, effectiveFtp)));
+            const nameLower = String(iv.name || "").toLowerCase();
+            if (nameLower.includes("rozjet") || nameLower.includes("warm")) {
+              const pLow = Math.max(0.30, pwr * 0.80);
+              return `    <Warmup Duration="${durSec}" PowerLow="${pLow.toFixed(2)}" PowerHigh="${pwr.toFixed(2)}">
+      <textevent timeoffset="0" message="${xmlEsc(iv.name || "Rozjetí")}"/>
+    </Warmup>`;
+            }
+            if (nameLower.includes("vyjet") || nameLower.includes("cool") || nameLower.includes("uvoln")) {
+              const pLow = Math.max(0.30, pwr * 0.78);
+              return `    <Cooldown Duration="${durSec}" PowerLow="${pwr.toFixed(2)}" PowerHigh="${pLow.toFixed(2)}">
+      <textevent timeoffset="0" message="${xmlEsc(iv.name || "Vyjetí")}"/>
+    </Cooldown>`;
+            }
+            return `    <SteadyState Duration="${durSec}" Power="${pwr.toFixed(2)}">
+      <textevent timeoffset="0" message="${xmlEsc(iv.name || "Blok")}"/>
+    </SteadyState>`;
+          }).join("\n")
+        : `    <SteadyState Duration="${fallbackDurSec}" Power="0.65">
+      <textevent timeoffset="0" message="${xmlEsc(day.title || "Vytrvalostní jízda")}"/>
+    </SteadyState>`;
+
+      const safeTitle = day.title || "Tempo trénink";
+      const env = day.environment && day.environment !== "None" ? day.environment : "Cycling";
+      const desc = `Vygenerováno z Tempo Athlete OS (${slotDate || day.date || ""}) · ${env} · FTP ${effectiveFtp} W`;
+      return `<?xml version="1.0" encoding="UTF-8"?>
+<workout_file>
+  <author>Tempo Athlete OS</author>
+  <name>${xmlEsc(safeTitle)}</name>
+  <description>${xmlEsc(desc)}</description>
+  <sportType>bike</sportType>
+  <tags>
+    <tag name="Tempo"/>
+    <tag name="${xmlEsc(env)}"/>
+  </tags>
+  <workout>
+${stepsXml}
+  </workout>
+</workout_file>
+`;
+    }
+
+    function downloadZwoForDay(dayIdx) {
+      const day = state.lastEffectiveDays[dayIdx];
+      if (!day) return;
+      const effectiveFtp = getEffectiveFtp();
+      const slot = state.slots[dayIdx] || {};
+      const xml = buildZwoXml(day, effectiveFtp, slot.date || day.date);
+      const slug = String(day.title || "trenink")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "trenink";
+      const fname = `tempo-${slot.date || day.date || "den"}-${slug}.zwo`;
+      const blob = new Blob([xml], { type: "application/xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Soubor ${fname} stažen (.zwo)`);
     }
 
     function fatigueInfo(f) {
@@ -789,7 +1117,6 @@
 
     function applyFatigueAndFtp(day, fatigue, ftpScale, effectiveFtp, isToday) {
       const base = clone(day);
-      // Scale cycling watts by custom FTP override first
       base.intervals = (base.intervals || []).map((iv) => ({
         ...iv,
         watts: typeof iv.watts === "number" && Number.isFinite(iv.watts)
@@ -797,14 +1124,19 @@
           : iv.watts,
       }));
       if (!isToday || fatigue === null || fatigue <= 3) {
-        return { ...base, _adaptedLabel: Math.abs(ftpScale - 1) > 0.005 && (base.intervals || []).some((iv) => typeof iv.watts === "number") ? `FTP ${effectiveFtp} W` : null };
+        return {
+          ...base,
+          _adaptedLabel: Math.abs(ftpScale - 1) > 0.005 && (base.intervals || []).some((iv) => typeof iv.watts === "number")
+            ? `FTP ${effectiveFtp} W`
+            : null,
+        };
       }
       const sp = sportMeta(base.sport).key;
       if (fatigue >= 8) {
         return {
           ...base, sport: "Rest", title: `Úplné volno (únava ${fatigue}/10)`,
           totalMinutes: 0, environment: "None", intervals: [], exercises: [],
-          _adaptedLabel: `Volno · ${fatigue}/10`,
+          nutrition: null, _adaptedLabel: `Volno · ${fatigue}/10`,
         };
       }
       if (fatigue >= 6) {
@@ -815,19 +1147,19 @@
           return {
             ...base, title: "Regenerační vytočení Z1", totalMinutes: newMin,
             intervals: [{ name: "Lehké šlapání (kadence 90+ rpm)", durationMin: newMin, watts: recW, targetHR: "pod 120 bpm", zone: "Z1" }],
-            exercises: [], _adaptedLabel: "Z1 · −40 %",
+            exercises: [], nutrition: null, _adaptedLabel: "Z1 · −40 %",
           };
         }
         if (sp === "running") {
           return {
             ...base, title: "Lehký regenerační klus Z1", totalMinutes: newMin,
             intervals: [{ name: "Volný regenerační výklus", durationMin: newMin, watts: null, targetHR: "110-122 bpm", zone: "Z1" }],
-            exercises: [], _adaptedLabel: "Z1 · −40 %",
+            exercises: [], nutrition: null, _adaptedLabel: "Z1 · −40 %",
           };
         }
         return {
           ...base, title: "Mobilita a uvolnění", totalMinutes: Math.max(20, Math.round((Number(base.totalMinutes) || 40) * 0.6)),
-          intervals: [],
+          intervals: [], nutrition: null,
           exercises: [
             { bodyPart: "Kyčle", exercise: "Mobilita kyčlí 90/90", sets: 2, reps: "60 sec / strana" },
             { bodyPart: "Hrudní páteř", exercise: "Hrudní rotace v kleku", sets: 2, reps: "10 / strana" },
@@ -845,10 +1177,10 @@
       const scaledMin = scaledIntervals.length > 0
         ? scaledIntervals.reduce((s, iv) => s + (Number(iv.durationMin) || 0), 0)
         : Math.max(15, Math.round((Number(base.totalMinutes) || 0) * 0.9));
-      return { ...base, totalMinutes: scaledMin, intervals: scaledIntervals, _adaptedLabel: "−7 % W · −10 % čas" };
+      return { ...base, totalMinutes: scaledMin, intervals: scaledIntervals, nutrition: null, _adaptedLabel: "−7 % W · −10 % čas" };
     }
 
-    // Normalizers for garminHistory (flexible schema support)
+    // Normalizers for garminHistory
     function normalizeActivities(raw) {
       const arr = Array.isArray(raw?.garminHistory?.activities)
         ? raw.garminHistory.activities
@@ -879,17 +1211,19 @@
             ? (Number(a.distance) > 200 ? Number(a.distance) / 1000 : Number(a.distance))
             : null;
           const avgWatts = a.avgPowerW ?? a.avgPower ?? a.averagePower ?? a.avgWatts ?? a.watts ?? a.normPower ?? null;
+          const maxWatts = a.maxPowerW ?? a.maxPower ?? a.maxWatts ?? null;
           const avgHr = a.avgHr ?? a.averageHR ?? a.avgHR ?? a.heartRate ?? null;
           const maxHr = a.maxHr ?? a.maxHR ?? null;
           const load = a.loadTss ?? a.tss ?? a.activityTrainingLoad ?? a.trainingLoad ?? a.load ?? null;
           return {
-            id: a.id ?? a.activityId ?? `act-${idx}`,
+            id: String(a.id ?? a.activityId ?? `${dateStr}-${sportRaw}-${Math.round(Number(durMin) || 0)}-${idx}`),
             date: dateStr,
             title: a.title ?? a.activityName ?? a.name ?? sportMeta(sportRaw).label,
             sport: sportMeta(sportRaw),
             durationMin: Math.round(Number(durMin) || 0),
             distanceKm: distKm !== null && Number.isFinite(distKm) && distKm > 0 ? Number(distKm.toFixed(1)) : null,
             avgWatts: avgWatts !== null && Number.isFinite(Number(avgWatts)) && Number(avgWatts) > 0 ? Math.round(Number(avgWatts)) : null,
+            maxWatts: maxWatts !== null && Number.isFinite(Number(maxWatts)) && Number(maxWatts) > 0 ? Math.round(Number(maxWatts)) : null,
             avgHr: avgHr !== null && Number.isFinite(Number(avgHr)) && Number(avgHr) > 0 ? Math.round(Number(avgHr)) : null,
             maxHr: maxHr !== null && Number.isFinite(Number(maxHr)) && Number(maxHr) > 0 ? Math.round(Number(maxHr)) : null,
             load: load !== null && Number.isFinite(Number(load)) && Number(load) > 0 ? Math.round(Number(load)) : null,
@@ -928,6 +1262,155 @@
       return { entries, lastNight, weeklyAvg, baseLow, baseHigh, status };
     }
 
+    // Power Profile (uses plan.powerProfile if provided, else derived from FTP + Garmin activities)
+    function computePowerProfile(plan, effectiveFtp, weightKg, activities) {
+      const pp = plan?.powerProfile && typeof plan.powerProfile === "object" ? plan.powerProfile : null;
+      const cyclingActs = activities.filter((a) => a.sport.key === "cycling");
+      const maxSprintAct = cyclingActs.reduce((m, a) => Math.max(m, a.maxWatts || 0), 0);
+      const bestLongAct = cyclingActs
+        .filter((a) => a.durationMin >= 110 && a.avgWatts)
+        .reduce((m, a) => Math.max(m, a.avgWatts || 0), 0);
+      const best20Act = cyclingActs
+        .filter((a) => a.durationMin >= 18 && a.durationMin <= 45 && a.avgWatts)
+        .reduce((m, a) => Math.max(m, a.avgWatts || 0), 0);
+
+      const pick = (keys, est, detectedVal) => {
+        if (pp) {
+          for (const k of keys) {
+            const v = Number(pp[k]);
+            if (Number.isFinite(v) && v > 0) return { watts: Math.round(v), src: "plan.json" };
+          }
+        }
+        if (detectedVal && detectedVal > est) return { watts: Math.round(detectedVal), src: "Garmin aktivita" };
+        return { watts: Math.round(est), src: "Odhad z FTP" };
+      };
+
+      const rows = [
+        { key: "5s", dur: "5 s", label: "Sprint", ratio: 4.50, ...pick(["5s", "p5s", "sprint", "sprint5s"], effectiveFtp * 4.50, maxSprintAct) },
+        { key: "1m", dur: "1 min", label: "Anaerobní", ratio: 2.15, ...pick(["1m", "60s", "p1m", "anaerobic"], effectiveFtp * 2.15, 0) },
+        { key: "5m", dur: "5 min", label: "VO2max", ratio: 1.22, ...pick(["5m", "p5m", "vo2max"], effectiveFtp * 1.22, 0) },
+        { key: "20m", dur: "20 min", label: "FTP test", ratio: 1.05, ...pick(["20m", "p20m", "ftp20m"], effectiveFtp * 1.05, best20Act) },
+        { key: "2h", dur: "2+ hod", label: "Durability", ratio: 0.78, ...pick(["2h", "120m", "p2h", "durability"], effectiveFtp * 0.78, bestLongAct) },
+      ];
+      const maxW = Math.max(...rows.map((r) => r.watts), 1);
+      return rows.map((r) => ({
+        ...r,
+        wpkg: weightKg ? (r.watts / weightKg).toFixed(2) : null,
+        barPct: Math.max(12, Math.round((r.watts / maxW) * 100)),
+      }));
+    }
+
+    // Race Pacing & Fueling strategy
+    function computePacingStrategy(goal, effectiveFtp, weightKg) {
+      const distKm = Number(goal.raceDistanceKm) || 0;
+      const elevM = Number(goal.raceElevationM) || 0;
+      let hours = Number(goal.raceDurationHours) || 0;
+      if (!hours && distKm > 0) {
+        const elevPenaltyH = (elevM / 1000) * 0.42;
+        hours = Math.max(0.75, distKm / 30 + elevPenaltyH);
+      }
+      if (!hours) hours = 3.5;
+
+      // Intensity factor decreases smoothly with race duration
+      const ifTarget = hours <= 1.2 ? 0.96
+        : hours <= 2.2 ? 0.89
+        : hours <= 3.5 ? 0.83
+        : hours <= 5.5 ? 0.77
+        : hours <= 8 ? 0.71
+        : 0.66;
+
+      const avgNp = Math.round((effectiveFtp * ifTarget) / 5) * 5;
+      const flatLow = Math.round((avgNp * 0.90) / 5) * 5;
+      const flatHigh = Math.round((avgNp * 0.98) / 5) * 5;
+      const climbBoost = elevM >= 2000 ? 1.09 : elevM >= 1000 ? 1.12 : 1.14;
+      const climbLow = Math.round((Math.min(effectiveFtp * 0.98, avgNp * 1.04)) / 5) * 5;
+      const climbHigh = Math.round((Math.min(effectiveFtp * 1.05, avgNp * climbBoost)) / 5) * 5;
+      const estTss = Math.round(hours * ifTarget * ifTarget * 100);
+
+      const carbsPerH = hours <= 1.5 ? 55 : hours <= 3 ? 75 : hours <= 5 ? 90 : 85;
+      const totalCarbs = Math.round((carbsPerH * hours) / 10) * 10;
+      const fluidPerH = hours >= 3 ? 750 : 650;
+      const sodiumPerH = hours >= 3 ? 750 : 600;
+
+      return {
+        hours: Number(hours.toFixed(1)),
+        ifTarget: ifTarget.toFixed(2),
+        avgNp,
+        flatLow,
+        flatHigh,
+        climbLow,
+        climbHigh,
+        estTss,
+        carbsPerH,
+        totalCarbs,
+        fluidPerH,
+        sodiumPerH,
+        wpkgNp: weightKg ? (avgNp / weightKg).toFixed(2) : null,
+      };
+    }
+
+    // Gear OS (localStorage, auto-adds new Garmin cycling activities since last service reset)
+    function loadGear() {
+      try {
+        const raw = localStorage.getItem(GEAR_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
+      } catch {}
+      const init = {};
+      GEAR_ITEMS.forEach((g) => {
+        init[g.id] = { km: 0, resetDate: null, countedIds: [] };
+      });
+      return init;
+    }
+    function saveGear(gear) {
+      try { localStorage.setItem(GEAR_KEY, JSON.stringify(gear)); } catch {}
+    }
+    function syncGearWithActivities(activities) {
+      const gear = state.gear || loadGear();
+      const cycling = activities.filter((a) => a.sport.key === "cycling" && a.distanceKm && a.distanceKm > 0);
+      let changed = false;
+
+      GEAR_ITEMS.forEach((item) => {
+        if (!gear[item.id]) {
+          gear[item.id] = { km: 0, resetDate: null, countedIds: [] };
+          changed = true;
+        }
+        const rec = gear[item.id];
+        if (!Array.isArray(rec.countedIds)) rec.countedIds = [];
+        const seen = new Set(rec.countedIds);
+        for (const act of cycling) {
+          if (seen.has(act.id)) continue;
+          if (rec.resetDate && act.date && act.date < rec.resetDate) continue;
+          rec.km = Number((Number(rec.km || 0) + act.distanceKm).toFixed(1));
+          rec.countedIds.push(act.id);
+          seen.add(act.id);
+          changed = true;
+        }
+        // Keep countedIds capped neatly while keeping latest entries
+        if (rec.countedIds.length > 400) {
+          rec.countedIds = rec.countedIds.slice(-400);
+        }
+      });
+
+      state.gear = gear;
+      if (changed) saveGear(gear);
+    }
+    function resetGearItem(itemId) {
+      const gear = state.gear || loadGear();
+      const acts = normalizeActivities(state.rawPlan);
+      const cyclingIds = acts.filter((a) => a.sport.key === "cycling").map((a) => a.id);
+      const todayIso = new Date().toISOString().slice(0, 10);
+      gear[itemId] = { km: 0, resetDate: todayIso, countedIds: cyclingIds };
+      state.gear = gear;
+      saveGear(gear);
+      const item = GEAR_ITEMS.find((g) => g.id === itemId);
+      render();
+      showToast(`Servis resetován: ${item?.name || itemId}`);
+    }
+
+    // Overrides (reorder + fatigue)
     function saveOverrides() {
       try {
         const order = state.days.map((d) => d._origIdx);
@@ -942,7 +1425,11 @@
     function updateHasLocalChanges() {
       const order = state.days.map((d) => d._origIdx);
       const isReordered = order.some((val, idx) => val !== idx);
-      const hasGoal = Boolean(state.goal?.raceMonth || state.goal?.raceDurationHours || state.goal?.ftp);
+      const hasGoal = Boolean(
+        state.goal?.raceMonth || state.goal?.raceDurationHours ||
+        state.goal?.raceDistanceKm || state.goal?.raceElevationM ||
+        state.goal?.weightKg || state.goal?.ftp
+      );
       state.hasLocalChanges = isReordered || state.fatigue !== null || hasGoal;
     }
     function loadOverrides(generatedAt, dayCount) {
@@ -977,6 +1464,8 @@
       if (!state.histMonth) {
         state.histMonth = acts[0]?.date?.slice(0, 7) || new Date().toISOString().slice(0, 7);
       }
+      state.gear = loadGear();
+      syncGearWithActivities(acts);
       updateHasLocalChanges();
     }
 
@@ -1084,6 +1573,51 @@
       </svg>`;
     }
 
+    function renderFuelingBlock(day, effectiveFtp) {
+      const f = computeNutritionForDay(day, effectiveFtp);
+      if (f.isRest) {
+        return `<div class="fuel-box">
+          <div class="fuel-head">
+            <h4 class="fuel-title">Výživa &amp; Hydratace (Fueling OS)</h4>
+            <span class="chip chip-neutral">Volný den</span>
+          </div>
+          <div class="fuel-note" style="margin-top:0;">${esc(f.note)}</div>
+        </div>`;
+      }
+      const hours = Math.max(0.25, (Number(day.totalMinutes) || 0) / 60);
+      const totalDuringG = f.duringCarbsPerHour > 0 ? Math.round((f.duringCarbsPerHour * hours) / 5) * 5 : 0;
+      const totalFluidMl = f.fluidMlPerHour > 0 ? Math.round((f.fluidMlPerHour * hours) / 50) * 50 : 0;
+      return `<div class="fuel-box">
+        <div class="fuel-head">
+          <h4 class="fuel-title">Výživa &amp; Hydratace (Fueling OS)</h4>
+          <span class="chip ${isIndoorEnv(f.envLabel) ? "chip-warn" : "chip-neutral"}">${esc(f.envLabel)}</span>
+        </div>
+        <div class="fuel-grid">
+          <div class="fuel-cell">
+            <div class="fuel-k">Před tréninkem</div>
+            <div class="fuel-v mono">${f.preCarbsG} g</div>
+            <div class="fuel-s">sacharidů (60–90 min před)</div>
+          </div>
+          <div class="fuel-cell">
+            <div class="fuel-k">Během jízdy</div>
+            <div class="fuel-v mono">${f.duringCarbsPerHour > 0 ? `${f.duringCarbsPerHour} g/h` : "—"}</div>
+            <div class="fuel-s">${totalDuringG > 0 ? `celkem cca ${totalDuringG} g` : "bez potřeby během"}</div>
+          </div>
+          <div class="fuel-cell">
+            <div class="fuel-k">Po tréninku</div>
+            <div class="fuel-v mono">${f.postCarbsG} g</div>
+            <div class="fuel-s">sacharidů + 25–35 g bílkovin</div>
+          </div>
+          <div class="fuel-cell">
+            <div class="fuel-k">Hydratace</div>
+            <div class="fuel-v mono">${f.fluidMlPerHour} ml/h</div>
+            <div class="fuel-s">${totalFluidMl > 0 ? `cca ${totalFluidMl} ml · ` : ""}${f.electrolytesMgPerHour} mg Na/h</div>
+          </div>
+        </div>
+        <div class="fuel-note">${esc(f.note)}</div>
+      </div>`;
+    }
+
     function renderDashboard(plan, fallbackNotice) {
       const phaseObj = computePhaseFromGoal(state.goal, plan.currentPhase || "Báze");
       const effectiveFtp = getEffectiveFtp();
@@ -1101,6 +1635,8 @@
       const effectiveDays = state.days.map((d, idx) =>
         applyFatigueAndFtp(d, state.fatigue, ftpScale, effectiveFtp, idx === 0)
       );
+      state.lastEffectiveDays = effectiveDays;
+
       const totalWeekMin = effectiveDays.reduce((sum, d) => sum + (Number(d.totalMinutes) || 0), 0);
       const selectedDay = effectiveDays[state.selectedIndex] || effectiveDays[0];
       const selectedSlot = state.slots[state.selectedIndex] || { date: "", dayName: "" };
@@ -1128,6 +1664,7 @@
       }).join("");
 
       const selectedSp = selectedDay ? sportMeta(selectedDay.sport) : null;
+      const isSelectedCycling = selectedSp?.key === "cycling";
       const intervals = Array.isArray(selectedDay?.intervals) ? selectedDay.intervals : [];
       const exercises = Array.isArray(selectedDay?.exercises) ? selectedDay.exercises : [];
       let detailContentHtml = "";
@@ -1243,10 +1780,14 @@
                 <h3 class="detail-title">${esc(selectedDay.title || selectedSp.label)}</h3>
                 <div class="detail-meta mono">${selectedSp.key === "rest" ? "0 min" : esc(formatDuration(selectedDay.totalMinutes))}${selectedDay.environment && selectedDay.environment !== "None" ? ` · ${esc(selectedDay.environment)}` : ""}</div>
               </div>
-              <button type="button" class="btn" id="toggleMoveBtn">${state.moveOpen ? "Zavřít přesun" : "Přesunout"}</button>
+              <div class="detail-actions">
+                ${isSelectedCycling ? `<button type="button" class="btn btn-primary" id="downloadZwoBtn" data-zwo-idx="${state.selectedIndex}">Stáhnout .zwo</button>` : ""}
+                <button type="button" class="btn" id="toggleMoveBtn">${state.moveOpen ? "Zavřít přesun" : "Přesunout"}</button>
+              </div>
             </div>
             ${movePickerHtml}
             ${detailContentHtml}
+            ${renderFuelingBlock(selectedDay, effectiveFtp)}
           </div>` : ""}
         </section>`;
     }
@@ -1256,14 +1797,12 @@
       const ym = state.histMonth || new Date().toISOString().slice(0, 7);
       const [y, m] = ym.split("-").map(Number);
 
-      // Monthly aggregates
       const inMonth = allActs.filter((a) => (a.date || "").startsWith(ym));
       const mCount = inMonth.length;
       const mMin = inMonth.reduce((s, a) => s + a.durationMin, 0);
       const mKm = inMonth.reduce((s, a) => s + (a.distanceKm || 0), 0);
       const mLoad = inMonth.reduce((s, a) => s + (a.load || 0), 0);
 
-      // Calendar matrix (Mon-Sun)
       const first = new Date(y, m - 1, 1);
       const daysInMonth = new Date(y, m, 0).getDate();
       const offset = (first.getDay() + 6) % 7;
@@ -1285,7 +1824,6 @@
         </button>`);
       }
 
-      // Filtered activity list
       const filtered = allActs.filter((a) => {
         if (state.histSelectedDate && a.date !== state.histSelectedDate) return false;
         if (state.histFilter !== "all" && a.sport.key !== state.histFilter) return false;
@@ -1314,7 +1852,7 @@
             ? "V souboru <span class='mono'>plan.json</span> zatím chybí pole <span class='mono'>garminHistory.activities</span>. Jakmile ho server začne exportovat, zobrazí se zde všechny skutečné dokončené aktivity."
             : "Pro zvolený filtr nebo datum nebyly nalezeny žádné aktivity."}</div>`;
 
-      const filters = [["all","Vše"],["cycling","Cyklistika"],["running","Běh"],["strength","Síla"],["other","Ostatní"]];
+      const filters = [["all","Vše"],["cycling","Kolo"],["running","Běh"],["strength","Síla"],["other","Ostatní"]];
 
       return `
         ${fallbackNotice}
@@ -1357,11 +1895,23 @@
       const hrv = normalizeHrv(gh.hrv);
       const sl = gh.latestSleep || null;
       const dl = gh.latestDaily || null;
-      const planFtp = getPlanFtp();
       const effFtp = getEffectiveFtp();
-      const phaseObj = computePhaseFromGoal(state.goal, plan.currentPhase || "Báze");
+      const weightKg = getWeightKg();
+      const allActs = normalizeActivities(plan);
+      const powerProfile = computePowerProfile(plan, effFtp, weightKg, allActs);
 
-      // Sleep normalization (seconds or minutes/hours)
+      // Power Profile cards
+      const ppHtml = `<div class="pp-grid">${powerProfile.map((p) => `
+        <div class="pp-card">
+          <div class="pp-dur mono">${esc(p.dur)}</div>
+          <div class="pp-label">${esc(p.label)}</div>
+          <div class="pp-watts mono">${p.watts} W</div>
+          ${p.wpkg ? `<div class="pp-wpkg mono">${p.wpkg} W/kg</div>` : ""}
+          <div class="pp-bar"><span style="width:${p.barPct}%"></span></div>
+          <div class="pp-src">${esc(p.src)}</div>
+        </div>`).join("")}</div>`;
+
+      // Sleep normalization
       let sleepHtml = `<div class="empty-msg">V <span class="mono">plan.json</span> zatím není objekt <span class="mono">garminHistory.latestSleep</span>.</div>`;
       if (sl && typeof sl === "object") {
         const toMin = (v) => v === undefined || v === null ? null : (Number(v) > 600 ? Math.round(Number(v) / 60) : Math.round(Number(v)));
@@ -1403,9 +1953,9 @@
       let dailyHtml = `<div class="empty-msg">V <span class="mono">plan.json</span> zatím není objekt <span class="mono">garminHistory.latestDaily</span>.</div>`;
       if (dl && typeof dl === "object") {
         const kv = [
-          ["Kroky", dl.steps ?? dl.totalSteps, (v) => Number(v).toLocaleString("cs-CZ")],
-          ["Body Battery", dl.bodyBattery ?? dl.bodyBatteryMostRecentValue ?? dl.battery, (v) => `${Math.round(Number(v))} / 100`],
           ["Klidový tep", dl.rhr ?? dl.restingHeartRate ?? dl.restingHr, (v) => `${Math.round(Number(v))} bpm`],
+          ["Body Battery", dl.bodyBattery ?? dl.bodyBatteryMostRecentValue ?? dl.battery, (v) => `${Math.round(Number(v))} / 100`],
+          ["Kroky", dl.steps ?? dl.totalSteps, (v) => Number(v).toLocaleString("cs-CZ")],
           ["Průměrný stres", dl.avgStress ?? dl.averageStressLevel ?? dl.stress, (v) => `${Math.round(Number(v))}`],
           ["Aktivní kalorie", dl.activeCalories ?? dl.activeKilocalories ?? dl.calories, (v) => `${Math.round(Number(v))} kcal`],
           ["Regenerace", dl.recoveryHours ?? dl.recoveryTimeHours, (v) => `${Number(v)} h`],
@@ -1435,31 +1985,14 @@
       return `
         ${fallbackNotice}
         <section class="card">
-          <div class="week-header" style="margin-bottom:6px;">
-            <h2 class="section-title">Nastavení cíle a FTP</h2>
-            <span class="chip ${phaseObj.custom ? "chip-ok" : "chip-neutral"}">Fáze: ${esc(phaseObj.name)}</span>
+          <div class="week-header" style="margin-bottom:4px;">
+            <div>
+              <h2 class="section-title">Výkonnostní profil cyklisty (Power Profile)</h2>
+              <div class="week-sub">${weightKg ? `Odvozeno z FTP ${effFtp} W (${weightKg} kg) a aktivit` : `Odvozeno z FTP ${effFtp} W · pro W/kg doplň hmotnost v záložce Závod, Cíl & Vybavení`}</div>
+            </div>
+            <span class="chip chip-neutral mono">FTP ${effFtp} W</span>
           </div>
-          <p class="week-sub" style="margin:0;">Ukládá se lokálně do prohlížeče (<span class="mono">localStorage</span>). Změna FTP okamžitě přepočítá cílové watty všech cyklistických intervalů v aplikaci.</p>
-          <form id="goalForm">
-            <div class="form-grid">
-              <label class="field">
-                Měsíc závodu
-                <input type="month" id="goalMonth" value="${esc(state.goal.raceMonth)}" />
-              </label>
-              <label class="field">
-                Délka závodu (hodiny)
-                <input type="number" id="goalDuration" step="0.5" min="0.5" max="24" placeholder="např. 5.5" value="${esc(state.goal.raceDurationHours)}" />
-              </label>
-              <label class="field">
-                Aktuální FTP (W)
-                <input type="number" id="goalFtp" step="1" min="80" max="600" placeholder="${planFtp}" value="${esc(state.goal.ftp || effFtp)}" />
-              </label>
-            </div>
-            <div class="form-actions">
-              <button type="submit" class="btn btn-primary">Uložit a přepočítat watty</button>
-              <button type="button" class="btn" id="resetGoalBtn">Obnovit z plan.json (${planFtp} W)</button>
-            </div>
-          </form>
+          ${ppHtml}
         </section>
 
         <section class="card">
@@ -1473,9 +2006,137 @@
             ${sleepHtml}
           </div>
           <div class="card">
-            <h2 class="section-title" style="margin-bottom:10px;">Denní souhrn</h2>
+            <h2 class="section-title" style="margin-bottom:10px;">Klidový tep &amp; denní souhrn</h2>
             ${dailyHtml}
           </div>
+        </section>`;
+    }
+
+    function renderRaceAndGear(plan, fallbackNotice) {
+      const planFtp = getPlanFtp();
+      const effFtp = getEffectiveFtp();
+      const weightKg = getWeightKg();
+      const phaseObj = computePhaseFromGoal(state.goal, plan.currentPhase || "Báze");
+      const pacing = computePacingStrategy(state.goal, effFtp, weightKg);
+      const gear = state.gear || loadGear();
+
+      const gearHtml = GEAR_ITEMS.map((item) => {
+        const rec = gear[item.id] || { km: 0, resetDate: null, countedIds: [] };
+        const km = Math.round(Number(rec.km) || 0);
+        const pct = Math.min(100, Math.round((km / item.intervalKm) * 100));
+        const rem = Math.max(0, item.intervalKm - km);
+        let fillColor = "var(--ok)";
+        let badge = `<span class="chip chip-ok">V pořádku</span>`;
+        if (pct >= 100) {
+          fillColor = "#DC2626";
+          badge = `<span class="chip chip-danger">Čas na servis</span>`;
+        } else if (pct >= 80) {
+          fillColor = "#D97706";
+          badge = `<span class="chip chip-warn">Blíží se servis</span>`;
+        }
+        return `<div class="gear-item">
+          <div class="gear-top">
+            <div>
+              <h3 class="gear-name">${esc(item.name)}</h3>
+              <div class="gear-sub">${esc(item.desc)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${badge}
+              <button type="button" class="btn btn-sm" data-gear-reset="${item.id}">Resetovat servis</button>
+            </div>
+          </div>
+          <div class="gear-track" role="progressbar" aria-valuenow="${km}" aria-valuemin="0" aria-valuemax="${item.intervalKm}">
+            <div class="gear-fill" style="width:${pct}%;background:${fillColor};"></div>
+          </div>
+          <div class="gear-meta mono">
+            <span><strong style="color:var(--text);">${km.toLocaleString("cs-CZ")}</strong> / ${item.intervalKm.toLocaleString("cs-CZ")} km (${pct} %)</span>
+            <span>${rem > 0 ? `Zbývá ${rem.toLocaleString("cs-CZ")} km` : `Přesčas o ${(km - item.intervalKm).toLocaleString("cs-CZ")} km`}${rec.resetDate ? ` · reset ${esc(formatFullDate(rec.resetDate))}` : ""}</span>
+          </div>
+        </div>`;
+      }).join("");
+
+      return `
+        ${fallbackNotice}
+        <section class="card">
+          <div class="week-header" style="margin-bottom:6px;">
+            <h2 class="section-title">Nastavení cíle &amp; závodní parametry</h2>
+            <span class="chip ${phaseObj.custom ? "chip-ok" : "chip-neutral"}">Fáze: ${esc(phaseObj.name)}${phaseObj.weeksLeft !== null ? ` · ${phaseObj.weeksLeft > 0 ? `${phaseObj.weeksLeft} t.` : "tento týden"}` : ""}</span>
+          </div>
+          <p class="week-sub" style="margin:0;">Údaje se ukládají do prohlížeče (<span class="mono">localStorage</span>). Změna FTP okamžitě přepočítá watty všech intervalů, Power Profile i závodní Pacing strategii.</p>
+          <form id="goalForm">
+            <div class="form-grid">
+              <label class="field">
+                Měsíc závodu
+                <input type="month" id="goalMonth" value="${esc(state.goal.raceMonth)}" />
+              </label>
+              <label class="field">
+                Délka závodu (hodiny)
+                <input type="number" id="goalDuration" step="0.5" min="0.5" max="24" placeholder="např. 4.5" value="${esc(state.goal.raceDurationHours)}" />
+              </label>
+              <label class="field">
+                Vzdálenost (km, volitelné)
+                <input type="number" id="goalDistance" step="1" min="10" max="600" placeholder="např. 130" value="${esc(state.goal.raceDistanceKm)}" />
+              </label>
+              <label class="field">
+                Cílové převýšení (m)
+                <input type="number" id="goalElevation" step="50" min="0" max="10000" placeholder="např. 2200" value="${esc(state.goal.raceElevationM)}" />
+              </label>
+              <label class="field">
+                Aktuální FTP (W)
+                <input type="number" id="goalFtp" step="1" min="80" max="600" placeholder="${planFtp}" value="${esc(state.goal.ftp || effFtp)}" />
+              </label>
+              <label class="field">
+                Hmotnost (kg, pro W/kg)
+                <input type="number" id="goalWeight" step="0.1" min="35" max="160" placeholder="např. 74" value="${esc(state.goal.weightKg)}" />
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Uložit a přepočítat OS</button>
+              <button type="button" class="btn" id="resetGoalBtn">Obnovit FTP z plan.json (${planFtp} W)</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="week-header" style="margin-bottom:4px;">
+            <div>
+              <h2 class="section-title">Závodní Pacing &amp; Fueling strategie</h2>
+              <div class="week-sub mono">Odhad času ${pacing.hours} h · IF ${pacing.ifTarget} · Odhad ${pacing.estTss} TSS</div>
+            </div>
+            <span class="chip chip-ok mono">NP ${pacing.avgNp} W${pacing.wpkgNp ? ` · ${pacing.wpkgNp} W/kg` : ""}</span>
+          </div>
+          <div class="pacing-grid">
+            <div class="pacing-tile">
+              <div class="pacing-k">Rovina / peloton</div>
+              <div class="pacing-v mono">${pacing.flatLow}–${pacing.flatHigh} W</div>
+              <div class="pacing-s">Šetři energii v háku a hlídej stabilní kadenci.</div>
+            </div>
+            <div class="pacing-tile">
+              <div class="pacing-k">Cílové watty do kopců</div>
+              <div class="pacing-v mono" style="color:var(--accent);">${pacing.climbLow}–${pacing.climbHigh} W</div>
+              <div class="pacing-s">Nepřepálit začátek kopce — držet plynulý tah.</div>
+            </div>
+            <div class="pacing-tile">
+              <div class="pacing-k">Sacharidy / hodina</div>
+              <div class="pacing-v mono">${pacing.carbsPerH} g/h</div>
+              <div class="pacing-s">Celkem cca ${pacing.totalCarbs} g za závod (gel / drink mix).</div>
+            </div>
+            <div class="pacing-tile">
+              <div class="pacing-k">Hydratace &amp; sodík</div>
+              <div class="pacing-v mono">${pacing.fluidPerH} ml/h</div>
+              <div class="pacing-s">Cca ${pacing.sodiumPerH} mg Na/hod; v horku zvýšit o +200 ml.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="week-header" style="margin-bottom:4px;">
+            <div>
+              <h2 class="section-title">Správa vybavení (Gear OS)</h2>
+              <div class="week-sub">Automaticky přičítá nové cyklistické aktivity z <span class="mono">garminHistory.activities</span> a ukládá stav do <span class="mono">localStorage</span>.</div>
+            </div>
+          </div>
+          <div class="gear-list">${gearHtml}</div>
         </section>`;
     }
 
@@ -1511,7 +2172,9 @@
         bindHistoryEvents();
       } else if (state.activeTab === "analytics") {
         appEl.innerHTML = renderAnalytics(plan, fallbackNotice);
-        bindAnalyticsEvents();
+      } else if (state.activeTab === "race") {
+        appEl.innerHTML = renderRaceAndGear(plan, fallbackNotice);
+        bindRaceEvents();
       } else {
         appEl.innerHTML = renderDashboard(plan, fallbackNotice);
         bindDashboardEvents();
@@ -1550,6 +2213,9 @@
         });
       });
 
+      document.getElementById("downloadZwoBtn")?.addEventListener("click", (e) => {
+        downloadZwoForDay(Number(e.currentTarget.getAttribute("data-zwo-idx")));
+      });
       document.getElementById("toggleMoveBtn")?.addEventListener("click", () => {
         state.moveOpen = !state.moveOpen; render();
       });
@@ -1613,25 +2279,34 @@
       });
     }
 
-    function bindAnalyticsEvents() {
+    function bindRaceEvents() {
       document.getElementById("goalForm")?.addEventListener("submit", (e) => {
         e.preventDefault();
         const raceMonth = document.getElementById("goalMonth").value.trim();
         const raceDurationHours = document.getElementById("goalDuration").value.trim();
+        const raceDistanceKm = document.getElementById("goalDistance").value.trim();
+        const raceElevationM = document.getElementById("goalElevation").value.trim();
+        const weightKg = document.getElementById("goalWeight").value.trim();
         const ftpVal = Number(document.getElementById("goalFtp").value);
         const ftp = Number.isFinite(ftpVal) && ftpVal >= 80 && ftpVal <= 600 ? String(Math.round(ftpVal)) : "";
-        state.goal = { raceMonth, raceDurationHours, ftp };
+        state.goal = { raceMonth, raceDurationHours, raceDistanceKm, raceElevationM, weightKg, ftp };
         saveGoalLocal(state.goal);
         updateHasLocalChanges();
         render();
-        showToast(ftp ? `Uloženo · watty přepočteny na FTP ${ftp} W` : "Cíl uložen do prohlížeče");
+        showToast(ftp ? `Uloženo · watty i pacing přepočteny na FTP ${ftp} W` : "Cíl a strategie uloženy");
       });
       document.getElementById("resetGoalBtn")?.addEventListener("click", () => {
-        try { localStorage.removeItem(GOAL_KEY); } catch {}
-        state.goal = { raceMonth: "", raceDurationHours: "", ftp: "" };
+        try {
+          localStorage.removeItem(GOAL_KEY);
+          localStorage.removeItem(LEGACY_GOAL_KEY);
+        } catch {}
+        state.goal = { raceMonth: "", raceDurationHours: "", raceDistanceKm: "", raceElevationM: "", weightKg: "", ftp: "" };
         updateHasLocalChanges();
         render();
         showToast("Cíl a FTP vráceny na hodnoty z plan.json");
+      });
+      document.querySelectorAll("[data-gear-reset]").forEach((btn) => {
+        btn.addEventListener("click", () => resetGearItem(btn.getAttribute("data-gear-reset")));
       });
     }
 
@@ -1681,8 +2356,9 @@
       try {
         localStorage.removeItem(OVERRIDE_KEY);
         localStorage.removeItem(GOAL_KEY);
+        localStorage.removeItem(LEGACY_GOAL_KEY);
       } catch {}
-      state.goal = { raceMonth: "", raceDurationHours: "", ftp: "" };
+      state.goal = { raceMonth: "", raceDurationHours: "", raceDistanceKm: "", raceElevationM: "", weightKg: "", ftp: "" };
       buildStateFromPlan(state.rawPlan, state.isFallback);
       render();
       showToast("Výchozí rozvrh, únava i cíl byly obnoveny");
