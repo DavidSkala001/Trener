@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-26T08:39:47.276Z",
-  "currentPhase": "Základní příprava / Budování vytrvalosti",
+  "generatedAt": "2026-12-26T09:29:56.058Z",
+  "currentPhase": "Základní příprava",
   "ftp": 315,
   "readiness": {
     "score": 90,
     "status": "OPTIMAL",
-    "coachNote": "Poslední noční průměr HRV z 2026-12-26 je 101 ms, což bezpečně spadlo do optimální zóny nad baseline (balancedLow 83 ms). Metriky jsou plně v normě, spánek i regenerace proběhly bez výhrad, pokračujeme na 100 % plánu."
+    "coachNote": "Metriky jsou v normě. Poslední noční průměr HRV je 101 ms, což spadá do optimálního rozmezí vzhledem k baseline. Připravenost je na 90 %, plníme 100 % tréninkového plánu."
   },
   "ftpHistory": [
     {
@@ -22,29 +22,57 @@
       "date": "2026-12-26",
       "dayName": "Pátek",
       "sport": "Cycling",
-      "title": "Z2 Vytrvalost na trenažéru",
-      "totalMinutes": 90,
+      "title": "Sweet Spot Intervaly Indoor",
+      "totalMinutes": 75,
       "environment": "Indoor (Rouvy)",
       "intervals": [
         {
-          "name": "Rozjetí",
+          "name": "Zahřátí",
           "durationMin": 15,
           "watts": 160,
-          "targetHR": "110-120 bpm",
+          "targetHR": "110-125 bpm",
           "zone": "Z1"
         },
         {
-          "name": "Hlavní vytrvalostní blok Z2",
-          "durationMin": 60,
-          "watts": 210,
-          "targetHR": "125-138 bpm",
+          "name": "Sweet Spot blok 1",
+          "durationMin": 12,
+          "watts": 285,
+          "targetHR": "140-155 bpm",
+          "zone": "Z3"
+        },
+        {
+          "name": "Klusu",
+          "durationMin": 6,
+          "watts": 180,
+          "targetHR": "120-130 bpm",
           "zone": "Z2"
         },
         {
+          "name": "Sweet Spot blok 2",
+          "durationMin": 12,
+          "watts": 285,
+          "targetHR": "140-155 bpm",
+          "zone": "Z3"
+        },
+        {
+          "name": "Klusu",
+          "durationMin": 6,
+          "watts": 180,
+          "targetHR": "120-130 bpm",
+          "zone": "Z2"
+        },
+        {
+          "name": "Sweet Spot blok 3",
+          "durationMin": 12,
+          "watts": 285,
+          "targetHR": "140-155 bpm",
+          "zone": "Z3"
+        },
+        {
           "name": "Vyjetí",
-          "durationMin": 15,
+          "durationMin": 12,
           "watts": 150,
-          "targetHR": "< 115 bpm",
+          "targetHR": "<115 bpm",
           "zone": "Z1"
         }
       ],
@@ -54,12 +82,12 @@
       "date": "2026-12-27",
       "dayName": "Sobota",
       "sport": "Cycling",
-      "title": "Delší venkovní vytrvalostní jízda",
+      "title": "Víkendová vytrvalostní jízda venku",
       "totalMinutes": 180,
       "environment": "Outdoor",
       "intervals": [
         {
-          "name": "Venkovní Z2 švih",
+          "name": "Dlouhá vytrvalost Z2",
           "durationMin": 180,
           "watts": 200,
           "targetHR": "120-135 bpm",
@@ -72,15 +100,15 @@
       "date": "2026-12-28",
       "dayName": "Neděle",
       "sport": "Cycling",
-      "title": "Aktivní regenerace",
+      "title": "Regenerační výtoč",
       "totalMinutes": 60,
       "environment": "Indoor (Rouvy)",
       "intervals": [
         {
-          "name": "Lehké točení",
+          "name": "Regenerace",
           "durationMin": 60,
           "watts": 160,
-          "targetHR": "< 115 bpm",
+          "targetHR": "<115 bpm",
           "zone": "Z1"
         }
       ],
@@ -90,28 +118,28 @@
       "date": "2026-12-29",
       "dayName": "Pondělí",
       "sport": "Strength",
-      "title": "Síla bez selhání (Trup a stabilizace)",
+      "title": "Síla bez selhání - trup a nohy",
       "totalMinutes": 60,
       "environment": "Gym",
       "intervals": [],
       "exercises": [
         {
-          "bodyPart": "Core",
-          "exercise": "Plank",
-          "sets": 3,
-          "reps": "60 sec"
+          "bodyPart": "Nohy",
+          "exercise": "Dřep s velkou činkou",
+          "sets": 4,
+          "reps": "6-8"
         },
         {
           "bodyPart": "Nohy",
-          "exercise": "Bulharské dřepy s vlastní váhou",
+          "exercise": "RDL (Rumunský mrtvý tah)",
           "sets": 3,
-          "reps": "12 na nohu"
+          "reps": "8-10"
         },
         {
-          "bodyPart": "Záda",
-          "exercise": "Mrtvý tah s jednoručkami (lehce)",
+          "bodyPart": "Trup",
+          "exercise": "Plank",
           "sets": 3,
-          "reps": "10"
+          "reps": "60s"
         }
       ]
     },
@@ -119,57 +147,71 @@
       "date": "2026-12-30",
       "dayName": "Úterý",
       "sport": "Cycling",
-      "title": "Sweet Spot Intervaly",
-      "totalMinutes": 75,
+      "title": "VO2max intervaly Indoor",
+      "totalMinutes": 60,
       "environment": "Indoor (Rouvy)",
       "intervals": [
         {
-          "name": "Rozjetí",
+          "name": "Zahřátí",
           "durationMin": 15,
-          "watts": 170,
-          "targetHR": "115-125 bpm",
-          "zone": "Z1"
-        },
-        {
-          "name": "Sweet Spot Interval 1",
-          "durationMin": 12,
-          "watts": 285,
-          "targetHR": "150-160 bpm",
-          "zone": "Z3"
-        },
-        {
-          "name": "Pauza",
-          "durationMin": 5,
           "watts": 160,
-          "targetHR": "< 130 bpm",
+          "targetHR": "110-125 bpm",
           "zone": "Z1"
         },
         {
-          "name": "Sweet Spot Interval 2",
-          "durationMin": 12,
-          "watts": 285,
-          "targetHR": "150-160 bpm",
-          "zone": "Z3"
+          "name": "VO2max úsek",
+          "durationMin": 4,
+          "watts": 350,
+          "targetHR": ">165 bpm",
+          "zone": "Z5"
         },
         {
-          "name": "Pauza",
-          "durationMin": 5,
+          "name": "Klusu",
+          "durationMin": 4,
           "watts": 160,
-          "targetHR": "< 130 bpm",
+          "targetHR": "Z1",
           "zone": "Z1"
         },
         {
-          "name": "Sweet Spot Interval 3",
-          "durationMin": 12,
-          "watts": 285,
-          "targetHR": "150-160 bpm",
-          "zone": "Z3"
+          "name": "VO2max úsek",
+          "durationMin": 4,
+          "watts": 350,
+          "targetHR": ">165 bpm",
+          "zone": "Z5"
+        },
+        {
+          "name": "Klusu",
+          "durationMin": 4,
+          "watts": 160,
+          "targetHR": "Z1",
+          "zone": "Z1"
+        },
+        {
+          "name": "VO2max úsek",
+          "durationMin": 4,
+          "watts": 350,
+          "targetHR": ">165 bpm",
+          "zone": "Z5"
+        },
+        {
+          "name": "Klusu",
+          "durationMin": 4,
+          "watts": 160,
+          "targetHR": "Z1",
+          "zone": "Z1"
+        },
+        {
+          "name": "VO2max úsek",
+          "durationMin": 4,
+          "watts": 350,
+          "targetHR": ">165 bpm",
+          "zone": "Z5"
         },
         {
           "name": "Vyjetí",
-          "durationMin": 14,
+          "durationMin": 17,
           "watts": 150,
-          "targetHR": "< 120 bpm",
+          "targetHR": "<115 bpm",
           "zone": "Z1"
         }
       ],
@@ -189,30 +231,16 @@
       "date": "2027-01-01",
       "dayName": "Čtvrtek",
       "sport": "Cycling",
-      "title": "Vytrvalostní blok Z2",
-      "totalMinutes": 75,
+      "title": "Novoroční vytrvalost Z2",
+      "totalMinutes": 90,
       "environment": "Indoor (Rouvy)",
       "intervals": [
         {
-          "name": "Rozjetí",
-          "durationMin": 15,
-          "watts": 160,
-          "targetHR": "110-120 bpm",
-          "zone": "Z1"
-        },
-        {
-          "name": "Z2 Vytrvalost",
-          "durationMin": 45,
+          "name": "Souvislá vytrvalost",
+          "durationMin": 90,
           "watts": 210,
           "targetHR": "125-138 bpm",
           "zone": "Z2"
-        },
-        {
-          "name": "Vyjetí",
-          "durationMin": 15,
-          "watts": 150,
-          "targetHR": "< 115 bpm",
-          "zone": "Z1"
         }
       ],
       "exercises": []
