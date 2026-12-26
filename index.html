@@ -263,13 +263,7 @@
     .top-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 18px;
-    }
-    @media (min-width: 840px) {
-      .top-grid {
-        grid-template-columns: 1.05fr 1.15fr;
-        align-items: stretch;
-      }
+      gap: 20px;
     }
 
     .two-col {
@@ -344,30 +338,67 @@
     .ring-sub { font-size: 10px; color: var(--muted); margin-top: 3px; }
 
     .coach-box {
-      margin-top: 16px; padding: 13px 15px; border-radius: 14px;
+      margin-top: 18px; padding: 13px 16px; border-radius: 14px;
       background: var(--surface-alt); font-size: 13.5px; line-height: 1.5;
     }
     .coach-label {
-      font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
-      text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 5px;
     }
+    .coach-label svg { width: 14px; height: 14px; flex-shrink: 0; }
 
     .readiness-meta { min-width: 0; flex: 1; }
     .readiness-title { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -0.015em; }
-    .readiness-ftp { margin-top: 6px; font-size: 13px; color: var(--muted); }
+    .readiness-ftp { margin-top: 5px; font-size: 13.5px; color: var(--muted); }
     .readiness-ftp strong { color: var(--text); font-weight: 700; }
+    .readiness-kpis {
+      margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center;
+      gap: 4px 10px; font-size: 12px; color: var(--muted);
+    }
+    .readiness-sync {
+      margin-top: 6px; font-size: 11.5px; font-weight: 500; color: var(--ok);
+    }
 
     /* Charts */
     .chart-card { display: flex; flex-direction: column; }
-    .chart-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .chart-value { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; }
-    .chart-delta { font-size: 13px; font-weight: 600; }
-    .chart-stage { position: relative; flex: 1; min-height: 185px; margin-top: 12px; }
-    .chart-stage svg { width: 100%; height: 100%; min-height: 185px; display: block; }
+    .ftp-head-row {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap;
+    }
+    .ftp-eyebrow {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      font-size: 12.5px; color: var(--muted);
+    }
+    .ftp-eyebrow-main { font-weight: 600; color: var(--text); }
+    .ftp-source-ok { font-weight: 600; color: var(--ok); }
+    .ftp-metrics-row {
+      display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin-top: 4px;
+    }
+    .chart-value { font-size: 32px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; }
+    .ftp-wpkg { font-size: 14px; color: var(--muted); font-weight: 500; }
+    .chart-delta { font-size: 12.5px; font-weight: 600; }
+    .range-switcher {
+      display: inline-flex; align-items: center; gap: 2px;
+      padding: 4px; border-radius: 10px; background: var(--surface-alt);
+    }
+    .range-btn {
+      min-height: 34px; padding: 0 12px; border-radius: 7px; border: 0;
+      background: transparent; color: var(--muted); font-size: 12px; font-weight: 600;
+      white-space: nowrap; transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .range-btn:hover { color: var(--text); }
+    .range-btn.active {
+      background: var(--surface); color: var(--text);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    .chart-stage { position: relative; flex: 1; min-height: 210px; margin-top: 16px; }
+    .chart-stage svg { width: 100%; height: auto; min-height: 195px; display: block; }
+    .ftp-dot-hit { cursor: pointer; }
     .chart-tooltip {
       position: absolute; pointer-events: none; background: var(--text); color: var(--bg);
       padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 600;
-      white-space: nowrap; transform: translate(-50%, -115%); opacity: 0; transition: opacity 0.12s ease;
+      white-space: nowrap; transform: translate(-50%, -120%); opacity: 0; transition: opacity 0.12s ease;
     }
 
     /* Fatigue 1-10 */
@@ -809,6 +840,7 @@
       histFilter: "all",
       histMonth: "",
       histSelectedDate: "",
+      ftpRange: "1y",
       lastEffectiveDays: [],
     };
 
@@ -1481,54 +1513,130 @@ ${stepsXml}
       showToast("Rozvrh dnů byl aktualizován");
     }
 
-    function buildFtpChartSvg(history, effectiveFtp, ftpChanged) {
+    const CZ_MONTHS_SHORT = ["Led", "Úno", "Bře", "Dub", "Kvě", "Čvn", "Čvc", "Srp", "Zář", "Říj", "Lis", "Pro"];
+
+    function formatCzechMonthYear(iso) {
+      if (!iso) return "";
+      const p = String(iso).slice(0, 10).split("-");
+      if (p.length !== 3) return formatShortDate(iso);
+      const y = Number(p[0]);
+      const m = Number(p[1]);
+      if (!y || !m || m < 1 || m > 12) return formatShortDate(iso);
+      return `${CZ_MONTHS_SHORT[m - 1]} ${String(y).slice(-2)}`;
+    }
+
+    function formatSyncDateTime(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return formatShortDate(iso);
+      return `${d.getDate()}. ${d.getMonth() + 1}. ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function formatSpacedShortDate(iso) {
+      if (!iso) return "";
+      const p = String(iso).slice(0, 10).split("-");
+      if (p.length !== 3) return String(iso);
+      return `${Number(p[2])}. ${Number(p[1])}.`;
+    }
+
+    function filterFtpPoints(history, effectiveFtp, ftpChanged, rangeKey) {
       let points = Array.isArray(history)
-        ? history.filter((p) => p && typeof p.ftp === "number").map((p) => ({ date: p.date || "", ftp: Math.round(p.ftp) }))
+        ? history
+            .filter((p) => p && typeof p.ftp === "number" && Number.isFinite(p.ftp))
+            .map((p) => ({ date: String(p.date || "").slice(0, 10), ftp: Math.round(p.ftp) }))
         : [];
       if (points.length === 0) {
-        points = [{ date: state.rawPlan?.generatedAt?.slice(0, 10) || "", ftp: effectiveFtp }];
+        points = [{ date: String(state.rawPlan?.generatedAt || "").slice(0, 10), ftp: effectiveFtp }];
       } else if (ftpChanged) {
         const last = points[points.length - 1];
         const todayIso = new Date().toISOString().slice(0, 10);
         if (last.date === todayIso) points[points.length - 1] = { ...last, ftp: effectiveFtp };
         else points.push({ date: todayIso, ftp: effectiveFtp });
       }
+      if (rangeKey === "3m" && points.length > 4) return points.slice(-4);
+      if (rangeKey === "6m" && points.length > 6) return points.slice(-6);
+      return points;
+    }
 
-      const W = 540, H = 195, padL = 44, padR = 20, padT = 18, padB = 34;
+    function buildSmoothPath(coords) {
+      if (coords.length < 2) return "";
+      if (coords.length === 2) {
+        return `M${coords[0].x.toFixed(1)},${coords[0].y.toFixed(1)} L${coords[1].x.toFixed(1)},${coords[1].y.toFixed(1)}`;
+      }
+      const n = coords.length;
+      const d = [];
+      for (let i = 0; i < n - 1; i++) {
+        d.push((coords[i + 1].y - coords[i].y) / Math.max(0.001, coords[i + 1].x - coords[i].x));
+      }
+      const m = new Array(n).fill(0);
+      m[0] = d[0];
+      m[n - 1] = d[n - 2];
+      for (let i = 1; i < n - 1; i++) {
+        m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+      }
+      let path = `M${coords[0].x.toFixed(1)},${coords[0].y.toFixed(1)}`;
+      for (let i = 0; i < n - 1; i++) {
+        const p0 = coords[i];
+        const p1 = coords[i + 1];
+        const dx = (p1.x - p0.x) / 3;
+        const c1x = p0.x + dx;
+        const c1y = p0.y + m[i] * dx;
+        const c2x = p1.x - dx;
+        const c2y = p1.y - m[i + 1] * dx;
+        path += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)}`;
+      }
+      return path;
+    }
+
+    function buildFtpChartSvg(points) {
+      const W = 860, H = 225, padL = 46, padR = 22, padT = 18, padB = 34;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const vals = points.map((p) => p.ftp);
-      const minV = Math.max(80, Math.min(...vals) - 15);
-      const maxV = Math.max(...vals) + 15;
-      const span = Math.max(10, maxV - minV);
+      const rawMin = Math.min(...vals);
+      const rawMax = Math.max(...vals);
+      const minV = Math.max(80, Math.floor((rawMin - 10) / 2) * 2);
+      const maxV = Math.ceil((rawMax + 10) / 2) * 2;
+      const span = Math.max(12, maxV - minV);
       const yFor = (v) => padT + ((maxV - v) / span) * plotH;
       const xFor = (i) => points.length === 1 ? padL + plotW / 2 : padL + (i / (points.length - 1)) * plotW;
 
-      const gridSvg = [minV, Math.round((minV + maxV) / 2), maxV].map((tick) => {
+      const tickCount = 4;
+      const ticks = [];
+      for (let i = 0; i <= tickCount; i++) {
+        ticks.push(Math.round(minV + (span * i) / tickCount));
+      }
+      const gridSvg = ticks.map((tick) => {
         const y = yFor(tick);
-        return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--grid)" stroke-dasharray="3 4" stroke-width="1" />
-                <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)" class="mono">${tick}</text>`;
+        return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--grid)" stroke-dasharray="3 4" stroke-width="1" />
+                <text x="${padL - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11.5" fill="var(--muted)" class="mono">${tick}</text>`;
       }).join("");
 
       const coords = points.map((p, i) => ({ x: xFor(i), y: yFor(p.ftp), ...p }));
       let lineSvg = "", areaSvg = "";
       if (coords.length >= 2) {
-        const lineD = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+        const lineD = buildSmoothPath(coords);
         areaSvg = `<path d="${lineD} L${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z" fill="url(#ftpGrad)" />`;
-        lineSvg = `<path d="${lineD}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
+        lineSvg = `<path d="${lineD}" fill="none" stroke="var(--accent)" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" />`;
       } else {
         const c = coords[0];
         lineSvg = `<line x1="${padL}" y1="${c.y.toFixed(1)}" x2="${W - padR}" y2="${c.y.toFixed(1)}" stroke="var(--accent)" stroke-opacity="0.35" stroke-dasharray="5 5" stroke-width="2" />`;
       }
-      const step = coords.length > 1 ? Math.max(1, Math.floor((coords.length - 1) / 5)) : 1;
+
+      const maxLabels = 6;
+      const step = coords.length > maxLabels ? Math.ceil((coords.length - 1) / (maxLabels - 1)) : 1;
       const dotsAndLabels = coords.map((c, i) => {
         const showLabel = coords.length === 1 || i === 0 || i === coords.length - 1 || i % step === 0;
-        return `<circle class="ftp-dot" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${coords.length === 1 ? 7 : 5}" fill="var(--accent)" stroke="var(--surface)" stroke-width="2.5" data-ftp="${c.ftp}" data-date="${esc(formatShortDate(c.date))}" />
-          ${coords.length === 1 ? `<text x="${c.x.toFixed(1)}" y="${(c.y - 14).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)" class="mono">${c.ftp} W</text>` : ""}
-          ${showLabel ? `<text x="${c.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)" class="mono">${esc(formatShortDate(c.date))}</text>` : ""}`;
+        const xLabel = coords.length === 1 ? formatSpacedShortDate(c.date) : formatCzechMonthYear(c.date);
+        const visibleDot = coords.length <= 2;
+        const textAnchor = coords.length > 1 && i === 0 ? "start" : coords.length > 1 && i === coords.length - 1 ? "end" : "middle";
+        return `${visibleDot ? `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${coords.length === 1 ? 6 : 4.5}" fill="var(--accent)" stroke="var(--surface)" stroke-width="2" />` : ""}
+          <circle class="ftp-dot ftp-dot-hit" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="12" fill="transparent" data-ftp="${c.ftp}" data-date="${esc(formatSpacedShortDate(c.date))}" />
+          ${coords.length === 1 ? `<text x="${c.x.toFixed(1)}" y="${(c.y - 14).toFixed(1)}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--accent)" class="mono">${c.ftp} W</text>` : ""}
+          ${showLabel ? `<text x="${c.x.toFixed(1)}" y="${H - 8}" text-anchor="${textAnchor}" font-size="11.5" fill="var(--muted)">${esc(xLabel)}</text>` : ""}`;
       }).join("");
 
       return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graf vývoje FTP">
-        <defs><linearGradient id="ftpGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.22" /><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.01" /></linearGradient></defs>
+        <defs><linearGradient id="ftpGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.20" /><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.01" /></linearGradient></defs>
         ${gridSvg}${areaSvg}${lineSvg}${dotsAndLabels}
       </svg>`;
     }
@@ -1629,7 +1737,39 @@ ${stepsXml}
       const st = statusMeta(plan.readiness?.status, score);
       const coachNote = plan.readiness?.coachNote || "Bez poznámky trenéra.";
       const history = Array.isArray(plan.ftpHistory) ? plan.ftpHistory : [];
-      const delta = history.length >= 2 ? Math.round(effectiveFtp - history[0].ftp) : 0;
+      const chartPoints = filterFtpPoints(history, effectiveFtp, ftpChanged, state.ftpRange);
+      const delta = chartPoints.length >= 2 ? Math.round(effectiveFtp - chartPoints[0].ftp) : 0;
+      const weightKg = getWeightKg();
+      const wpkg = weightKg ? (effectiveFtp / weightKg).toFixed(2) : null;
+      const lastPointDate = plan.ftpUpdatedAt || plan.athlete?.ftpUpdatedAt || chartPoints[chartPoints.length - 1]?.date || "";
+      const hasGarmin = Boolean(plan.garminHistory && typeof plan.garminHistory === "object");
+
+      const hrvObj = normalizeHrv(plan.garminHistory?.hrv);
+      const slObj = plan.garminHistory?.latestSleep && typeof plan.garminHistory.latestSleep === "object" ? plan.garminHistory.latestSleep : null;
+      const dlObj = plan.garminHistory?.latestDaily && typeof plan.garminHistory.latestDaily === "object" ? plan.garminHistory.latestDaily : null;
+      const sleepMin = slObj
+        ? (slObj.sleepHours !== undefined ? Math.round(Number(slObj.sleepHours) * 60)
+          : slObj.durationMin !== undefined ? Math.round(Number(slObj.durationMin))
+          : slObj.sleepTimeSeconds !== undefined ? Math.round(Number(slObj.sleepTimeSeconds) / 60)
+          : slObj.totalSleepSec !== undefined ? Math.round(Number(slObj.totalSleepSec) / 60)
+          : null)
+        : null;
+      const kpiItems = [];
+      const hrvVal = hrvObj?.weeklyAvg ?? hrvObj?.lastNight ?? null;
+      if (hrvVal !== null && Number.isFinite(Number(hrvVal))) kpiItems.push(`VST ${Math.round(Number(hrvVal))} ms`);
+      const bbVal = dlObj?.bodyBattery ?? dlObj?.bodyBatteryMostRecentValue ?? dlObj?.battery ?? null;
+      if (bbVal !== null && Number.isFinite(Number(bbVal))) kpiItems.push(`BB ${Math.round(Number(bbVal))}`);
+      if (sleepMin !== null && Number.isFinite(sleepMin) && sleepMin > 0) kpiItems.push(`Spánek ${formatDuration(sleepMin)}`);
+      const rhrVal = dlObj?.rhr ?? dlObj?.restingHeartRate ?? dlObj?.restingHr ?? null;
+      if (rhrVal !== null && Number.isFinite(Number(rhrVal))) kpiItems.push(`Tep ${Math.round(Number(rhrVal))}`);
+
+      const syncLabel = hasGarmin && plan.generatedAt ? formatSyncDateTime(plan.generatedAt) : "";
+      const phaseWeeksPill = phaseObj.weeksLeft !== null
+        ? `<span class="chip chip-neutral mono">${phaseObj.weeksLeft > 0 ? `${phaseObj.weeksLeft} t. do závodu` : "Závodní týden"}</span>`
+        : Number.isFinite(Number(plan.phaseWeeks ?? plan.currentPhaseWeeks))
+        ? `<span class="chip chip-neutral mono">${Math.round(Number(plan.phaseWeeks ?? plan.currentPhaseWeeks))} t. fáze</span>`
+        : "";
+      const heartPulseIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>`;
 
       const ringR = 38, ringC = 2 * Math.PI * ringR, ringOffset = ringC * (1 - score / 100);
       const effectiveDays = state.days.map((d, idx) =>
@@ -1712,7 +1852,7 @@ ${stepsXml}
             <div class="phase-row">
               <span class="chip">Fáze: ${esc(phaseObj.name)}</span>
               <span class="chip ${st.chip}">${esc(st.label)}</span>
-              ${phaseObj.weeksLeft !== null ? `<span class="chip chip-neutral mono">${phaseObj.weeksLeft > 0 ? `${phaseObj.weeksLeft} t. do závodu` : "Závodní týden"}</span>` : ""}
+              ${phaseWeeksPill}
             </div>
             <div class="readiness-body">
               <div class="ring-wrap" aria-label="Skóre připravenosti ${score} ze 100">
@@ -1725,26 +1865,38 @@ ${stepsXml}
               <div class="readiness-meta">
                 <h2 class="readiness-title">Připravenost</h2>
                 <div class="readiness-ftp">Aktuální FTP: <strong class="mono">${effectiveFtp} W</strong>${ftpChanged ? ` <span class="chip chip-neutral" style="padding:2px 7px;font-size:10.5px;">přepočteno</span>` : ""}</div>
+                ${kpiItems.length > 0 ? `<div class="readiness-kpis mono">${kpiItems.map((item) => `<span>${esc(item)}</span>`).join(`<span aria-hidden="true">·</span>`)}</div>` : ""}
+                ${syncLabel ? `<div class="readiness-sync">Garmin Connect · aktualizováno ${esc(syncLabel)}</div>` : ""}
                 ${phaseObj.focus ? `<div class="readiness-ftp" style="margin-top:4px;">Zaměření: <strong>${esc(phaseObj.focus)}</strong></div>` : ""}
               </div>
             </div>
             <div class="coach-box">
-              <div class="coach-label">Poznámka trenéra</div>
+              <div class="coach-label">${heartPulseIcon}<span>Poznámka trenéra</span></div>
               <div>${esc(coachNote)}</div>
             </div>
           </div>
 
           <div class="card chart-card">
-            <div class="eyebrow">
-              <span>Vývoj FTP (W)</span>
-              <span class="mono">${history.length} ${history.length === 1 ? "záznam" : history.length < 5 ? "záznamy" : "záznamů"}</span>
-            </div>
-            <div class="chart-header">
-              <div class="chart-value mono">${effectiveFtp} W</div>
-              ${delta !== 0 ? `<div class="chart-delta mono" style="color:${delta > 0 ? "var(--ok)" : "var(--warn)"};">${delta > 0 ? `+${delta}` : delta} W</div>` : ""}
+            <div class="ftp-head-row">
+              <div>
+                <div class="ftp-eyebrow">
+                  <span class="ftp-eyebrow-main">FTP · Cyklistika</span>
+                  ${hasGarmin ? `<span aria-hidden="true">·</span><span class="ftp-source-ok">Garmin</span>` : ""}
+                  ${lastPointDate ? `<span aria-hidden="true">·</span><span class="mono">${esc(formatSpacedShortDate(lastPointDate))}</span>` : ""}
+                </div>
+                <div class="ftp-metrics-row">
+                  <span class="chart-value mono">${effectiveFtp} W</span>
+                  ${wpkg ? `<span class="ftp-wpkg mono">${wpkg} W/kg</span>` : ""}
+                  ${delta !== 0 ? `<span class="chart-delta mono" style="color:${delta > 0 ? "var(--ok)" : "var(--warn)"};">· ${delta > 0 ? `+${delta}` : delta} W</span>` : ""}
+                </div>
+              </div>
+              <div class="range-switcher" role="group" aria-label="Období grafu FTP">
+                ${[["3m", "3 M"], ["6m", "6 M"], ["1y", "1 R"]].map(([k, lbl]) => `
+                  <button type="button" class="range-btn ${state.ftpRange === k ? "active" : ""}" data-ftp-range="${k}" aria-pressed="${state.ftpRange === k ? "true" : "false"}">${lbl}</button>`).join("")}
+              </div>
             </div>
             <div class="chart-stage" id="chartStage">
-              ${buildFtpChartSvg(history, effectiveFtp, ftpChanged)}
+              ${buildFtpChartSvg(chartPoints)}
               <div class="chart-tooltip mono" id="ftpTooltip"></div>
             </div>
           </div>
@@ -2228,6 +2380,16 @@ ${stepsXml}
           state.fatigue = state.fatigue === val ? null : val;
           saveOverrides();
           render();
+        });
+      });
+
+      document.querySelectorAll("[data-ftp-range]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const r = btn.getAttribute("data-ftp-range");
+          if (r && r !== state.ftpRange) {
+            state.ftpRange = r;
+            render();
+          }
         });
       });
 
